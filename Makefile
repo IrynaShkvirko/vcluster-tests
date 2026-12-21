@@ -1,4 +1,4 @@
-.PHONY: setup lint fmt test test-unit smoke
+.PHONY: setup lint fmt test test-unit smoke report
 
 setup:
 	uv sync
@@ -21,3 +21,8 @@ test-unit:
 
 smoke:
 	uv run pytest -m smoke
+
+# Build the HTML report from the last run and open it in the browser.
+report:
+	allure generate allure-results -o allure-report --clean
+	allure open allure-report

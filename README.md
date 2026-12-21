@@ -14,6 +14,16 @@ make test-unit         # framework self-tests only, no Platform needed
 make smoke             # critical-path checks
 ```
 
+## Reporting (Allure)
+
+Every run writes results to `allure-results/`. `make report` builds the HTML report and opens it
+(needs the [Allure CLI](https://allurereport.org/docs/install/), e.g. `brew install allure`).
+
+- Each API call is a step (`METHOD path`) with the request and response attached, secrets masked.
+- Captured logs are attached to each test.
+- The *Environment* panel shows the Platform version and URL; pytest markers appear as tags,
+  and tests are grouped by feature.
+
 ## Logging
 
 Every API call is logged as `METHOD path -> status (ms)`. Logs appear in the output of failing
@@ -47,8 +57,8 @@ Run a subset: `uv run pytest -m "smoke and not slow"`.
 ## Roadmap
 
 1. Skeleton and tooling
-2. API client, auth and logging ← *this*
-3. Allure reporting
+2. API client, auth and logging
+3. Allure reporting ← *this*
 4. Projects API, data factories and cleanup
 5. UI foundation (page objects, login state)
 6. Virtual clusters and end-to-end lifecycle test

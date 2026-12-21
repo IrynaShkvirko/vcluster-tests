@@ -6,6 +6,7 @@ import time
 from collections.abc import Callable
 from typing import Any
 
+import allure
 from playwright.sync_api import APIRequestContext
 
 from framework.redact import redact
@@ -31,19 +32,27 @@ class ApiClient:
 
     def request(self, method: str, path: str, body: Any = None) -> Any:
         """Send a request and return the parsed JSON body; raise ApiError on failure."""
-        log.debug("%s %s request=%s", method, path, redact(body))
-        started = time.monotonic()
-        response = self._context.fetch(path, method=method, headers=self._headers, data=body)
-        elapsed_ms = (time.monotonic() - started) * 1000
+        # One Allure step per call, with the (redacted) request and response attached.
+        with allure.step(f"{method} {path}"):
+            if body is not None:
+                _attach("request", redact(body))
+            log.debug("%s %s request=%s", method, path, redact(body))
+            started = time.monotonic()
+            response = self._context.fetch(path, method=method, headers=self._headers, data=body)
+            elapsed_ms = (time.monotonic() - started) * 1000
 
-        text = response.text()
-        try:
-            parsed: Any = json.loads(text) if text else None
-        except json.JSONDecodeError:
-            parsed = text
+            text = response.text()
+            try:
+                parsed: Any = json.loads(text) if text else None
+            except json.JSONDecodeError:
+                parsed = text
 
-        log.info("%s %s -> %d (%.0f ms)", method, path, response.status, elapsed_ms)
-        log.debug("%s %s response=%s", method, path, redact(parsed))
+            log.info("%s %s -> %d (%.0f ms)", method, path, response.status, elapsed_ms)
+            log.debug("%s %s response=%s", method, path, redact(parsed))
+            _attach(f"response {response.status}", redact(parsed))
+
+        # Raised after the step closes: an error a test expects (e.g. 401) shouldn't
+        # show up as a failed step inside a passing test.
         if response.status >= 400:
             raise ApiError(method, path, response.status, parsed)
         return parsed
@@ -53,6 +62,13 @@ class ApiClient:
 
     def post(self, path: str, body: Any) -> Any:
         return self.request("POST", path, body)
+
+
+def _attach(name: str, data: Any) -> None:
+    if isinstance(data, str):
+        allure.attach(data, name, allure.attachment_type.TEXT)
+    else:
+        allure.attach(json.dumps(data, indent=2, default=str), name, allure.attachment_type.JSON)
 
 
 # Signature of the `new_client` fixture: new_client(token=None) -> ApiClient

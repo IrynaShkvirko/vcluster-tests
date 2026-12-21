@@ -1,4 +1,5 @@
 import logging
+import platform as py_platform
 from collections.abc import Iterator
 
 import pytest
@@ -8,6 +9,7 @@ from playwright.sync_api import Error as PlaywrightError
 from framework.api import platform
 from framework.api.client import ApiClient, ClientFactory
 from framework.config import Config, load_config
+from framework.reporting import write_environment
 
 log = logging.getLogger("vct.setup")
 
@@ -39,7 +41,9 @@ def new_client(playwright: Playwright, config: Config) -> Iterator[ClientFactory
 
 
 @pytest.fixture(scope="session")
-def platform_ready(new_client: ClientFactory, config: Config) -> None:
+def platform_ready(
+    request: pytest.FixtureRequest, new_client: ClientFactory, config: Config
+) -> None:
     """Stop the whole run early, with one clear message, if the Platform is unusable."""
     try:
         found = platform.version(new_client())
@@ -51,6 +55,17 @@ def platform_ready(new_client: ClientFactory, config: Config) -> None:
             returncode=3,
         )
     log.info("Platform %s at %s", found, config.base_url)
+
+    results_dir = request.config.getoption("allure_report_dir", None)
+    if results_dir:
+        write_environment(
+            results_dir,
+            {
+                "Platform.Version": found,
+                "Platform.URL": config.base_url,
+                "Python": py_platform.python_version(),
+            },
+        )
 
 
 @pytest.fixture
