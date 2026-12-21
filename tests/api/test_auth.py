@@ -1,10 +1,11 @@
+import allure
 import pytest
 
 from framework.api import platform
 from framework.api.client import ApiClient, ApiError, ClientFactory
 from framework.config import Config
 
-pytestmark = pytest.mark.api
+pytestmark = [pytest.mark.api, allure.feature("Authentication")]
 
 
 @pytest.mark.smoke
