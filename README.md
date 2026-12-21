@@ -17,6 +17,7 @@ make test-parallel     # 4 workers (WORKERS=n to change), random order
 make test-ci           # parallel + one retry per failed test
 make clean             # delete all test-created data from the Platform
 make refresh-spec      # re-snapshot the API operations (after a Platform upgrade)
+make docker-test       # the suite in Docker: no local Python or browsers needed
 ```
 
 ## Architecture
@@ -110,6 +111,30 @@ it allows vclusters, teams or the logged-in UI, which a CI job can't receive. Te
 activated Platform are marked `needs_activation` and skipped in CI; run the full suite locally
 against an activated instance (`make test-parallel`). Everything else (auth, projects, users,
 templates, login page, coverage) runs in CI.
+
+## Running in Docker
+
+Needs only Docker (OrbStack, Docker Desktop or Docker Engine) and a filled-in `.env`:
+
+```bash
+make docker-test                              # build the image, run the suite with 4 workers
+make docker-test ARGS='-m smoke'              # any pytest arguments
+make docker-test WORKERS=2 ARGS='tests/api'
+```
+
+- The image (`Dockerfile`) is Microsoft's Playwright Python image, pinned to the Playwright version in
+  `uv.lock` so its Chromium matches, plus the locked dependencies (no dev tools).
+- **The repo is mounted** into the container: edited tests run without a rebuild (rebuild after
+  changing dependencies), and reports land in `allure-results/`, `test-results/` and
+  `api-coverage/` as usual, owned by your user. `make report` works afterwards.
+- **Settings**: `.env` is read through the mount and is never copied into the image
+  (`.dockerignore`). `BASE_URL`, `ADMIN_*`, `VERIFY_TLS` and `PLATFORM_VERSION` exported in the
+  shell override it.
+- **Network**: the container uses the host network, so `https://localhost:9898` reaches the
+  port-forwarded Platform. If your Docker doesn't support host networking, run the image yourself
+  with `BASE_URL=https://host.docker.internal:9898` (port-forward with `--address 0.0.0.0` on Linux).
+- Without the mount the image still runs on its own copy of the tests:
+  `docker run --rm --network host --env-file .env vcluster-tests -m smoke`.
 
 ## Test data
 
@@ -218,4 +243,5 @@ Run a subset: `uv run pytest -m "smoke and not slow"`.
 9. CI (GitHub Actions)
 10. Permission tests, architecture diagram, demo script
 11. Response schema validation
-12. Teams and vcluster templates ← *this*
+12. Teams and vcluster templates
+13. Running in Docker ← *this*
