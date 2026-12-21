@@ -19,6 +19,46 @@ make clean             # delete all test-created data from the Platform
 make refresh-spec      # re-snapshot the API operations (after a Platform upgrade)
 ```
 
+## Architecture
+
+```mermaid
+flowchart TB
+    subgraph tests["tests/: what is checked (no selectors, no URLs)"]
+        unit["unit/<br/>framework self-tests"]
+        api["api/"]
+        ui["ui/"]
+        e2e["e2e/<br/>arrange via API, act in UI"]
+    end
+
+    subgraph fixtures["fixtures: conftest.py, tests/conftest.py"]
+        clients["api, anon_api, new_client"]
+        data["project_factory, vcluster_factory<br/>(create + automatic cleanup)"]
+        browser["page (logged in), anon_page"]
+    end
+
+    subgraph framework["framework/: how"]
+        pages["ui/pages<br/>page objects, role locators"]
+        resources["api: ResourceApi → ProjectsApi, VClustersApi, UsersApi"]
+        client["api/client: ApiClient<br/>logging, secret masking, Allure steps"]
+        support["factories · waits · cleanup · config"]
+        coverage["coverage<br/>recorder + report plugin"]
+    end
+
+    platform[("vCluster Platform<br/>REST API + web UI")]
+
+    tests --> fixtures
+    fixtures --> framework
+    pages --> platform
+    resources --> client --> platform
+    client -. records calls .-> coverage
+```
+
+Adding a resource means adding a model, a `ResourceApi` subclass, a payload factory and a factory
+fixture. Adding a screen means adding a page object. Nothing else changes.
+
+For a walkthrough of the framework and what it found in the product, see
+[docs/demo.md](docs/demo.md).
+
 ## UI tests
 
 - **Page objects** (`framework/ui/pages/`) locate elements by role and accessible name, the way a
@@ -75,8 +115,11 @@ runs in CI.
 
 - **Factories** (`framework/factories.py`) build valid payloads with unique names; tests override
   only what they care about: `project_factory(display_name="Team A")`.
-- **Factory fixtures** (`project_factory`, `project`, `vcluster_factory`) create through the API
-  and delete everything they created after the test, pass or fail.
+- **Factory fixtures** (`project_factory`, `project`, `vcluster_factory`, `user_factory`) create
+  through the API and delete everything they created after the test, pass or fail.
+- **Permissions**: `restricted_api` is a client logged in as a fresh user with no extra rights
+  (`user_factory` sets a random password). Permission tests only attempt writes on objects the tests
+  created, so a broken permission check can't damage real data.
 - **New resource = model + `ResourceApi` subclass** (`framework/api/resource.py` holds the shared
   create/get/list/delete/wait logic).
 - Every object is labelled `managed-by=vcluster-tests` and `test-run=<run id>`. At session start,
@@ -150,4 +193,5 @@ Run a subset: `uv run pytest -m "smoke and not slow"`.
 6. Virtual clusters and end-to-end lifecycle test
 7. API coverage report
 8. Parallel runs, random order, retries
-9. CI (GitHub Actions) ← *this*
+9. CI (GitHub Actions)
+10. Permission tests, architecture diagram, demo script ← *this*

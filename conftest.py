@@ -1,6 +1,7 @@
 import logging
 import os
 import platform as py_platform
+import secrets
 from collections.abc import Iterator
 from datetime import timedelta
 from typing import Any
@@ -13,10 +14,17 @@ from playwright.sync_api import Error as PlaywrightError
 from framework.api import platform
 from framework.api.client import ApiClient, ClientFactory
 from framework.api.projects import Project, ProjectFactory, ProjectsApi
+from framework.api.users import User, UserFactory, UsersApi
 from framework.api.vclusters import VCluster, VClusterFactory, VClustersApi
 from framework.cleanup import sweep
 from framework.config import Config, load_config
-from framework.factories import RUN_LABEL, new_run_id, project_payload, vcluster_payload
+from framework.factories import (
+    RUN_LABEL,
+    new_run_id,
+    project_payload,
+    user_payload,
+    vcluster_payload,
+)
 from framework.reporting import write_environment
 
 pytest_plugins = ["framework.coverage.plugin"]
@@ -143,9 +151,15 @@ def vclusters(api: ApiClient) -> VClustersApi:
 
 
 @pytest.fixture(scope="session")
-def stale_data_swept(projects: ProjectsApi, vclusters: VClustersApi) -> None:
+def users(api: ApiClient) -> UsersApi:
+    return UsersApi(api)
+
+
+@pytest.fixture(scope="session")
+def stale_data_swept(projects: ProjectsApi, vclusters: VClustersApi, users: UsersApi) -> None:
     sweep(vclusters, older_than=STALE_AFTER)  # before projects: they live inside them
     sweep(projects, older_than=STALE_AFTER)
+    sweep(users, older_than=STALE_AFTER)
 
 
 @pytest.fixture
@@ -194,3 +208,36 @@ def vcluster_factory(
     yield create
     for name in created:
         vclusters.delete_if_exists(name)
+
+
+@pytest.fixture
+def user_factory(users: UsersApi, run_id: str, stale_data_swept: None) -> Iterator[UserFactory]:
+    """`user_factory(**overrides)` creates a user with a random password: returns (user, password).
+
+    The users get no permissions beyond the Platform's defaults; all are deleted after the test.
+    """
+    created: list[str] = []
+
+    def create(**overrides: Any) -> tuple[User, str]:
+        labels = {RUN_LABEL: run_id, **overrides.pop("labels", {})}
+        user = users.create(user_payload(labels=labels, **overrides))
+        created.append(user.name)
+        password = secrets.token_urlsafe(18)
+        users.set_password(user.name, password)
+        return user, password
+
+    yield create
+    for name in created:
+        users.delete_if_exists(name)
+
+
+@pytest.fixture
+def restricted_user(user_factory: UserFactory) -> tuple[User, str]:
+    return user_factory()
+
+
+@pytest.fixture
+def restricted_api(new_client: ClientFactory, restricted_user: tuple[User, str]) -> ApiClient:
+    """Client logged in as a fresh user with no extra permissions."""
+    user, password = restricted_user
+    return new_client(platform.login(new_client(), user.username, password))

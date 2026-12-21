@@ -62,3 +62,19 @@ def vcluster_payload(
             "clusterRef": {"cluster": cluster},
         },
     }
+
+
+def user_payload(
+    name: str | None = None,
+    *,
+    display_name: str | None = None,
+    labels: dict[str, str] | None = None,
+) -> dict[str, Any]:
+    """A user with no permissions beyond what the Platform gives every user."""
+    name = name or unique_name("user")
+    return {
+        "apiVersion": "management.loft.sh/v1",
+        "kind": "User",
+        "metadata": {"name": name, "labels": {**MANAGED_BY, **(labels or {})}},
+        "spec": {"username": name, "subject": name, "displayName": display_name or name},
+    }
