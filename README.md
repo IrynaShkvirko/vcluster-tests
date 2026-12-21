@@ -106,10 +106,10 @@ The admin password is generated per job (the Platform is destroyed with it), so 
 secrets are needed.
 
 **Activation limit.** A fresh Platform must be activated with a one-time code sent by email before
-it allows vclusters or the logged-in UI, which a CI job can't receive. Tests that need an activated
-Platform are marked `needs_activation` and skipped in CI; run the full suite locally against an
-activated instance (`make test-parallel`). Everything else (auth, projects, login page, coverage)
-runs in CI.
+it allows vclusters, teams or the logged-in UI, which a CI job can't receive. Tests that need an
+activated Platform are marked `needs_activation` and skipped in CI; run the full suite locally
+against an activated instance (`make test-parallel`). Everything else (auth, projects, users,
+templates, login page, coverage) runs in CI.
 
 ## Test data
 

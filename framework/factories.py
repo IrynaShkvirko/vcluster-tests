@@ -1,8 +1,11 @@
 """Test data builders: valid defaults, override only what a test cares about."""
 
 import uuid
+from collections.abc import Callable
 from datetime import UTC, datetime
 from typing import Any
+
+from framework.api.client import ApiError
 
 # Every object the tests create carries these labels, so leftovers can be found and removed.
 MANAGED_BY = {"managed-by": "vcluster-tests"}
@@ -123,3 +126,19 @@ def vcluster_template_payload(
         "metadata": {"name": name, "labels": {**MANAGED_BY, **(labels or {})}},
         "spec": spec,
     }
+
+
+def create_tracked[T](
+    create: Callable[[dict[str, Any]], T], payload: dict[str, Any], created: list[str]
+) -> T:
+    """Record the name before the request: if the server creates the object but the client then
+    raises (e.g. a schema mismatch in the response), it is still deleted after the test. If the
+    server refuses (ApiError), forget it: nothing was created, and on a 409 the existing object
+    isn't ours to delete."""
+    name = payload["metadata"]["name"]
+    created.append(name)
+    try:
+        return create(payload)
+    except ApiError:
+        created.remove(name)
+        raise

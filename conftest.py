@@ -22,6 +22,7 @@ from framework.cleanup import sweep
 from framework.config import Config, load_config
 from framework.factories import (
     RUN_LABEL,
+    create_tracked,
     new_run_id,
     project_payload,
     team_payload,
@@ -191,16 +192,14 @@ def project_factory(
     """`project_factory(**overrides)` creates a labelled project; all are deleted after the test.
 
     Deletion is started, not awaited (it takes ~5s): names are unique, so nothing waits on it.
-    Every factory records a name before the create request: if the server creates the object but
-    the client then raises (e.g. a schema mismatch in the response), it is still cleaned up.
+    Creation goes through create_tracked, so objects are cleaned up even if creating them raised.
     """
     created: list[str] = []
 
     def create(**overrides: Any) -> Project:
         labels = {RUN_LABEL: run_id, **overrides.pop("labels", {})}
         payload = project_payload(labels=labels, **overrides)
-        created.append(payload["metadata"]["name"])
-        return projects.create(payload)
+        return create_tracked(projects.create, payload, created)
 
     yield create
     for name in created:
@@ -226,8 +225,7 @@ def vcluster_factory(
         labels = {RUN_LABEL: run_id, **overrides.pop("labels", {})}
         overrides.setdefault("owner", config.admin_user)
         payload = vcluster_payload(labels=labels, **overrides)
-        created.append(payload["metadata"]["name"])
-        return vclusters.create(payload)
+        return create_tracked(vclusters.create, payload, created)
 
     yield create
     for name in created:
@@ -245,8 +243,7 @@ def user_factory(users: UsersApi, run_id: str, stale_data_swept: None) -> Iterat
     def create(**overrides: Any) -> tuple[User, str]:
         labels = {RUN_LABEL: run_id, **overrides.pop("labels", {})}
         payload = user_payload(labels=labels, **overrides)
-        created.append(payload["metadata"]["name"])
-        user = users.create(payload)
+        user = create_tracked(users.create, payload, created)
         password = secrets.token_urlsafe(18)
         users.set_password(user.name, password)
         return user, password
@@ -276,8 +273,7 @@ def team_factory(teams: TeamsApi, run_id: str, stale_data_swept: None) -> Iterat
     def create(**overrides: Any) -> Team:
         labels = {RUN_LABEL: run_id, **overrides.pop("labels", {})}
         payload = team_payload(labels=labels, **overrides)
-        created.append(payload["metadata"]["name"])
-        return teams.create(payload)
+        return create_tracked(teams.create, payload, created)
 
     yield create
     for name in created:
@@ -295,8 +291,7 @@ def template_factory(
     def create(**overrides: Any) -> VClusterTemplate:
         labels = {RUN_LABEL: run_id, **overrides.pop("labels", {})}
         payload = vcluster_template_payload(labels=labels, **overrides)
-        created.append(payload["metadata"]["name"])
-        return vcluster_templates.create(payload)
+        return create_tracked(vcluster_templates.create, payload, created)
 
     yield create
     for name in created:

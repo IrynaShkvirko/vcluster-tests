@@ -10,7 +10,8 @@ from framework.api.users import User, UserFactory
 from framework.factories import RUN_LABEL, team_payload, unique_name
 from framework.waits import wait_until
 
-pytestmark = [pytest.mark.api, allure.feature("Teams")]
+# A fresh, unactivated Platform blocks creating and deleting teams (403 license limits exceeded).
+pytestmark = [pytest.mark.api, pytest.mark.needs_activation, allure.feature("Teams")]
 
 
 def login_as(new_client: ClientFactory, user: tuple[User, str]) -> ApiClient:
