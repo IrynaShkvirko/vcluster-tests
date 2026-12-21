@@ -9,6 +9,7 @@ from typing import Any
 import allure
 from playwright.sync_api import APIRequestContext
 
+from framework.coverage import recorder
 from framework.redact import redact
 
 log = logging.getLogger("vct.api")
@@ -53,6 +54,7 @@ class ApiClient:
             log.info("%s %s -> %d (%.0f ms)", method, path, response.status, elapsed_ms)
             log.debug("%s %s response=%s", method, path, redact(parsed))
             _attach(f"response {response.status}", redact(parsed))
+            recorder.record(method, path, response.status)
 
         # Raised after the step closes: an error a test expects (e.g. 401) shouldn't
         # show up as a failed step inside a passing test.

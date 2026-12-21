@@ -17,6 +17,8 @@ from framework.config import Config, load_config
 from framework.factories import RUN_LABEL, new_run_id, project_payload, vcluster_payload
 from framework.reporting import write_environment
 
+pytest_plugins = ["framework.coverage.plugin"]
+
 log = logging.getLogger("vct.setup")
 
 
