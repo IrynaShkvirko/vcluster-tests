@@ -1,6 +1,8 @@
 import logging
 import platform as py_platform
 from collections.abc import Iterator
+from datetime import timedelta
+from typing import Any
 
 import pytest
 from playwright.sync_api import APIRequestContext, Playwright
@@ -8,7 +10,10 @@ from playwright.sync_api import Error as PlaywrightError
 
 from framework.api import platform
 from framework.api.client import ApiClient, ClientFactory
+from framework.api.projects import Project, ProjectFactory, ProjectsApi
+from framework.cleanup import sweep
 from framework.config import Config, load_config
+from framework.factories import RUN_LABEL, new_run_id, project_payload
 from framework.reporting import write_environment
 
 log = logging.getLogger("vct.setup")
@@ -79,3 +84,52 @@ def api(platform_ready: None, new_client: ClientFactory, config: Config) -> ApiC
     """Client logged in as the admin user, shared by the whole session."""
     token = platform.login(new_client(), config.admin_user, config.admin_password)
     return new_client(token)
+
+
+# --- Test data -------------------------------------------------------------------------
+
+# Leftovers older than this are assumed to come from crashed runs, not a run in progress.
+STALE_AFTER = timedelta(hours=2)
+
+
+@pytest.fixture(scope="session")
+def run_id() -> str:
+    run = new_run_id()
+    log.info("Test run %s (label %s=%s)", run, RUN_LABEL, run)
+    return run
+
+
+@pytest.fixture(scope="session")
+def projects(api: ApiClient) -> ProjectsApi:
+    return ProjectsApi(api)
+
+
+@pytest.fixture(scope="session")
+def stale_data_swept(projects: ProjectsApi) -> None:
+    sweep(projects, older_than=STALE_AFTER)
+
+
+@pytest.fixture
+def project_factory(
+    projects: ProjectsApi, run_id: str, stale_data_swept: None
+) -> Iterator[ProjectFactory]:
+    """`project_factory(**overrides)` creates a labelled project; all are deleted after the test.
+
+    Deletion is started, not awaited (it takes ~5s): names are unique, so nothing waits on it.
+    """
+    created: list[str] = []
+
+    def create(**overrides: Any) -> Project:
+        labels = {RUN_LABEL: run_id, **overrides.pop("labels", {})}
+        project = projects.create(project_payload(labels=labels, **overrides))
+        created.append(project.name)
+        return project
+
+    yield create
+    for name in created:
+        projects.delete_if_exists(name)
+
+
+@pytest.fixture
+def project(project_factory: ProjectFactory) -> Project:
+    return project_factory()
