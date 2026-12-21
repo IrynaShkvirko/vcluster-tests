@@ -21,7 +21,7 @@ Show the diagram in the README.
 - Layers: tests say *what* is checked; fixtures provide data and sessions; the framework knows
   *how* (HTTP, pages).
 - One tool for both layers: Playwright drives the browser and sends the API requests.
-- Scaling: a new resource = model + `ResourceApi` subclass + factory (`framework/api/resource.py`).
+- Scaling: a new resource = model + `ResourceApi` subclass + factory (`vct/api/resource.py`).
 
 ## 3. Live run (3 min)
 
@@ -44,11 +44,11 @@ and what's missing.
 
 | File | Point |
 |---|---|
-| `framework/api/client.py` | one place for logging, masking, Allure steps, coverage recording, schema checks |
+| `vct/api/client.py` | one place for logging, masking, Allure steps, coverage recording, schema checks |
 | `conftest.py` → `project_factory` | test data with unique names, labels and cleanup after the test |
-| `framework/ui/pages/login_page.py` | role locators; the comment on why not `get_by_label` |
+| `vct/ui/pages/login_page.py` | role locators; the comment on why not `get_by_label` |
 | `tests/e2e/test_vcluster_lifecycle.py` | arrange through the API, act in the UI, verify through the API |
-| `framework/cleanup.py` | labels + sweep for data left by crashed runs |
+| `vct/utils/cleanup.py` | labels + sweep for data left by crashed runs |
 
 ## 5. Stories: what building it uncovered (3 min)
 

@@ -4,13 +4,13 @@ created themselves, so a broken permission check can't damage anything real."""
 import allure
 import pytest
 
-from framework.api import platform
-from framework.api.client import ApiClient, ApiError
-from framework.api.platform import MANAGEMENT
-from framework.api.projects import PATH as PROJECTS_PATH
-from framework.api.projects import Project, ProjectsApi
-from framework.api.users import User
-from framework.factories import RUN_LABEL, project_payload
+from vct.api import platform
+from vct.api.client import ApiClient, ApiError
+from vct.api.platform import MANAGEMENT
+from vct.api.projects import PATH as PROJECTS_PATH
+from vct.api.projects import Project, ProjectsApi
+from vct.api.users import User
+from vct.utils.factories import RUN_LABEL, project_payload
 
 pytestmark = [pytest.mark.api, allure.feature("Permissions")]
 

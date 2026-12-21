@@ -47,11 +47,11 @@ report:
 
 # Delete every project the tests created (labelled managed-by=vcluster-tests).
 clean:
-	uv run python -m framework.cleanup
+	uv run python -m vct.utils.cleanup
 
 # Re-snapshot the API operations from the running Platform (after a Platform upgrade).
 refresh-spec:
-	uv run python -m framework.coverage.spec
+	uv run python -m vct.coverage.spec
 
 IMAGE ?= vcluster-tests
 

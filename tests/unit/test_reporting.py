@@ -2,7 +2,7 @@ from pathlib import Path
 
 import pytest
 
-from framework.reporting import write_environment
+from vct.reporting import write_environment
 
 pytestmark = pytest.mark.unit
 

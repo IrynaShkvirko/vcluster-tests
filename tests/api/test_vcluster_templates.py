@@ -1,10 +1,10 @@
 import allure
 import pytest
 
-from framework.api.client import ApiClient, ApiError
-from framework.api.templates import TemplateFactory, VClusterTemplatesApi
-from framework.api.users import User
-from framework.factories import (
+from vct.api.client import ApiClient, ApiError
+from vct.api.templates import TemplateFactory, VClusterTemplatesApi
+from vct.api.users import User
+from vct.utils.factories import (
     DEFAULT_VCLUSTER_CHART_VERSION,
     MANAGED_BY,
     RUN_LABEL,

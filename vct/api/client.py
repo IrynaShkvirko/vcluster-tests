@@ -10,9 +10,9 @@ from typing import Any
 import allure
 from playwright.sync_api import APIRequestContext
 
-from framework.api import schema
-from framework.coverage import recorder
-from framework.redact import redact
+from vct.api import schema
+from vct.coverage import recorder
+from vct.utils.redact import redact
 
 log = logging.getLogger("vct.api")
 

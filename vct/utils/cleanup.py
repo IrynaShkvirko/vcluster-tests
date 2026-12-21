@@ -1,7 +1,7 @@
 """Remove test data left behind by crashed or interrupted runs.
 
 Normal cleanup happens in fixture teardown. This catches what teardown never reached.
-CLI: `uv run python -m framework.cleanup [--older-than-minutes N]` (or `make clean`).
+CLI: `uv run python -m vct.utils.cleanup [--older-than-minutes N]` (or `make clean`).
 """
 
 import argparse
@@ -11,16 +11,16 @@ from typing import Any
 
 from playwright.sync_api import sync_playwright
 
-from framework.api import platform
-from framework.api.client import ApiClient
-from framework.api.projects import ProjectsApi
-from framework.api.resource import ResourceApi
-from framework.api.teams import TeamsApi
-from framework.api.templates import VClusterTemplatesApi
-from framework.api.users import UsersApi
-from framework.api.vclusters import VClustersApi
-from framework.config import load_config
-from framework.factories import MANAGED_BY
+from vct.api import platform
+from vct.api.client import ApiClient
+from vct.api.projects import ProjectsApi
+from vct.api.resource import ResourceApi
+from vct.api.teams import TeamsApi
+from vct.api.templates import VClusterTemplatesApi
+from vct.api.users import UsersApi
+from vct.api.vclusters import VClustersApi
+from vct.config import load_config
+from vct.utils.factories import MANAGED_BY
 
 log = logging.getLogger("vct.cleanup")
 SELECTOR = ",".join(f"{key}={value}" for key, value in MANAGED_BY.items())

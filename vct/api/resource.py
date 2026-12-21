@@ -4,8 +4,8 @@ from collections.abc import Callable
 from typing import Any
 from urllib.parse import quote
 
-from framework.api.client import ApiClient, ApiError
-from framework.waits import wait_until
+from vct.api.client import ApiClient, ApiError
+from vct.utils.waits import wait_until
 
 
 class ResourceApi[T]:

@@ -1,6 +1,6 @@
 import pytest
 
-from framework.config import ConfigError, load_config
+from vct.config import ConfigError, load_config
 
 pytestmark = pytest.mark.unit
 

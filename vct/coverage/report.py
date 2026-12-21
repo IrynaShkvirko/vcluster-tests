@@ -4,8 +4,8 @@ import re
 from collections import defaultdict
 from dataclasses import dataclass, field
 
-from framework.coverage.recorder import Call
-from framework.coverage.spec import API_PREFIX, Operation
+from vct.coverage.recorder import Call
+from vct.coverage.spec import API_PREFIX, Operation
 
 API_ROOT = "/apis/management.loft.sh/v1/"
 

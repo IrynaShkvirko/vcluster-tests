@@ -1,9 +1,9 @@
 import allure
 import pytest
 
-from framework.api.client import ApiError
-from framework.api.vclusters import FAILED, READY, VClusterFactory, VClustersApi
-from framework.factories import (
+from vct.api.client import ApiError
+from vct.api.vclusters import FAILED, READY, VClusterFactory, VClustersApi
+from vct.utils.factories import (
     DEFAULT_CONTROL_PLANE_CLUSTER,
     DEFAULT_VCLUSTER_TEMPLATE,
     RUN_LABEL,

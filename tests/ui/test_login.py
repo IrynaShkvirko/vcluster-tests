@@ -5,12 +5,12 @@ import allure
 import pytest
 from playwright.sync_api import Page, expect
 
-from framework.api import platform
-from framework.api.client import ApiError, ClientFactory
-from framework.config import Config
-from framework.ui.pages.app_shell import AppShell
-from framework.ui.pages.clusters_page import ClustersPage
-from framework.ui.pages.login_page import LoginPage
+from vct.api import platform
+from vct.api.client import ApiError, ClientFactory
+from vct.config import Config
+from vct.ui.pages.app_shell import AppShell
+from vct.ui.pages.clusters_page import ClustersPage
+from vct.ui.pages.login_page import LoginPage
 
 pytestmark = [pytest.mark.ui, allure.feature("Login")]
 

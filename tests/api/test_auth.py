@@ -1,9 +1,9 @@
 import allure
 import pytest
 
-from framework.api import platform
-from framework.api.client import ApiClient, ApiError, ClientFactory
-from framework.config import Config
+from vct.api import platform
+from vct.api.client import ApiClient, ApiError, ClientFactory
+from vct.config import Config
 
 pytestmark = [pytest.mark.api, allure.feature("Authentication")]
 
