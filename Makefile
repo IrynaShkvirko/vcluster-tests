@@ -1,4 +1,4 @@
-.PHONY: setup lint fmt test
+.PHONY: setup lint fmt test test-unit smoke
 
 setup:
 	uv sync
@@ -15,3 +15,9 @@ fmt:
 
 test:
 	uv run pytest
+
+test-unit:
+	uv run pytest -m unit
+
+smoke:
+	uv run pytest -m smoke
