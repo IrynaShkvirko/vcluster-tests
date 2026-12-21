@@ -1,4 +1,4 @@
-.PHONY: setup lint fmt test test-unit smoke report
+.PHONY: setup lint fmt test test-unit smoke report clean
 
 setup:
 	uv sync
@@ -26,3 +26,7 @@ smoke:
 report:
 	allure generate allure-results -o allure-report --clean
 	allure open allure-report
+
+# Delete every project the tests created (labelled managed-by=vcluster-tests).
+clean:
+	uv run python -m framework.cleanup

@@ -12,7 +12,18 @@ make lint              # ruff + mypy
 make test              # run the suite (needs a running Platform)
 make test-unit         # framework self-tests only, no Platform needed
 make smoke             # critical-path checks
+make clean             # delete all test-created data from the Platform
 ```
+
+## Test data
+
+- **Factories** (`framework/factories.py`) build valid payloads with unique names; tests override
+  only what they care about: `project_factory(display_name="Team A")`.
+- **Factory fixtures** (`project_factory`, `project`) create through the API and delete everything
+  they created after the test, pass or fail.
+- Every object is labelled `managed-by=vcluster-tests` and `test-run=<run id>`. At session start,
+  leftovers older than 2 hours (from crashed runs) are deleted. `make clean` deletes all of them.
+- Asynchronous state is polled with `wait_until()` (`framework/waits.py`), never `sleep()`.
 
 ## Reporting (Allure)
 
@@ -58,8 +69,8 @@ Run a subset: `uv run pytest -m "smoke and not slow"`.
 
 1. Skeleton and tooling
 2. API client, auth and logging
-3. Allure reporting ← *this*
-4. Projects API, data factories and cleanup
+3. Allure reporting
+4. Projects API, data factories and cleanup ← *this*
 5. UI foundation (page objects, login state)
 6. Virtual clusters and end-to-end lifecycle test
 7. API coverage report

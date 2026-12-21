@@ -30,15 +30,18 @@ class ApiClient:
         # Headers are never logged, so the token can't leak through this client.
         self._headers = {"Authorization": f"Bearer {token}"} if token is not None else {}
 
-    def request(self, method: str, path: str, body: Any = None) -> Any:
+    def request(
+        self, method: str, path: str, body: Any = None, content_type: str | None = None
+    ) -> Any:
         """Send a request and return the parsed JSON body; raise ApiError on failure."""
+        headers = {**self._headers, "Content-Type": content_type} if content_type else self._headers
         # One Allure step per call, with the (redacted) request and response attached.
         with allure.step(f"{method} {path}"):
             if body is not None:
                 _attach("request", redact(body))
             log.debug("%s %s request=%s", method, path, redact(body))
             started = time.monotonic()
-            response = self._context.fetch(path, method=method, headers=self._headers, data=body)
+            response = self._context.fetch(path, method=method, headers=headers, data=body)
             elapsed_ms = (time.monotonic() - started) * 1000
 
             text = response.text()
@@ -62,6 +65,16 @@ class ApiClient:
 
     def post(self, path: str, body: Any) -> Any:
         return self.request("POST", path, body)
+
+    def put(self, path: str, body: Any) -> Any:
+        return self.request("PUT", path, body)
+
+    def patch(self, path: str, operations: list[dict[str, Any]]) -> Any:
+        """JSON patch (RFC 6902). The Platform rejects merge-patch with 415."""
+        return self.request("PATCH", path, operations, content_type="application/json-patch+json")
+
+    def delete(self, path: str) -> Any:
+        return self.request("DELETE", path)
 
 
 def _attach(name: str, data: Any) -> None:
