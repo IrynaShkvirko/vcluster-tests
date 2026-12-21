@@ -1,4 +1,4 @@
-.PHONY: setup lint fmt test test-parallel test-ci test-fast test-unit smoke report clean refresh-spec
+.PHONY: setup lint fmt test test-parallel test-ci test-fast test-unit smoke report clean refresh-spec docker-build docker-test
 
 # Extra pytest arguments, e.g. make test-ci ARGS='-m "not needs_activation"'
 ARGS ?=
@@ -52,3 +52,18 @@ clean:
 # Re-snapshot the API operations from the running Platform (after a Platform upgrade).
 refresh-spec:
 	uv run python -m framework.coverage.spec
+
+IMAGE ?= vcluster-tests
+
+docker-build:
+	docker build -t $(IMAGE) .
+
+# Runs pytest in the container against the Platform on this machine (host network, so BASE_URL's
+# localhost works). The repo is mounted: no rebuild after editing tests, and reports land here.
+# Settings come from .env; BASE_URL, ADMIN_* and the rest also pass through from the shell.
+docker-test: docker-build
+	docker run --rm --network host --ipc host \
+		--user $$(id -u):$$(id -g) \
+		-v "$(CURDIR):/tests" \
+		-e BASE_URL -e ADMIN_USER -e ADMIN_PASSWORD -e VERIFY_TLS -e PLATFORM_VERSION \
+		$(IMAGE) -n $(WORKERS) $(ARGS)

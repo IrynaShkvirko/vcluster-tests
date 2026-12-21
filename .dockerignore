@@ -1,0 +1,12 @@
+# Secrets never go into the image: pass them at run time.
+.env
+.git/
+.venv/
+**/__pycache__/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+allure-results/
+allure-report/
+test-results/
+api-coverage/
