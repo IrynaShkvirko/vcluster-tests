@@ -1,7 +1,8 @@
 """The operations of the Platform's management API, from its OpenAPI spec.
 
 `operations.json` is a snapshot, so coverage numbers don't move unless the spec is refreshed:
-`uv run python -m framework.coverage.spec` (or `make refresh-spec`).
+`uv run python -m framework.coverage.spec` (or `make refresh-spec`). The refresh also writes the
+response schemas (`framework/api/schema.py`) from the same spec.
 """
 
 import json
@@ -10,7 +11,7 @@ from typing import Any, TypedDict
 
 from playwright.sync_api import sync_playwright
 
-from framework.api import platform
+from framework.api import platform, schema
 from framework.api.client import ApiClient
 from framework.config import load_config
 
@@ -76,13 +77,19 @@ def refresh() -> None:
         token = platform.login(client(), config.admin_user, config.admin_password)
         authed = client(token)
         spec = authed.get(SPEC_PATH)
+        version = platform.version(authed)
         snapshot: Snapshot = {
-            "platform_version": platform.version(authed),
+            "platform_version": version,
             "excluded_actions": list(EXCLUDED_ACTIONS),
             "operations": extract_operations(spec),
         }
     SNAPSHOT.write_text(to_json(snapshot))
-    print(f"Saved {len(snapshot['operations'])} operations ({snapshot['platform_version']})")
+    schemas = schema.extract(spec, version)
+    schema.SNAPSHOT.write_text(schema.to_json(schemas))
+    print(
+        f"Saved {len(snapshot['operations'])} operations and the schemas of "
+        f"{len(schemas['kinds'])} kinds ({version})"
+    )
 
 
 if __name__ == "__main__":

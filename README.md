@@ -39,7 +39,7 @@ flowchart TB
     subgraph framework["framework/: how"]
         pages["ui/pages<br/>page objects, role locators"]
         resources["api: ResourceApi → ProjectsApi, VClustersApi, UsersApi"]
-        client["api/client: ApiClient<br/>logging, secret masking, Allure steps"]
+        client["api/client: ApiClient<br/>logging, secret masking, Allure steps,<br/>schema checks"]
         support["factories · waits · cleanup · config"]
         coverage["coverage<br/>recorder + report plugin"]
     end
@@ -72,7 +72,7 @@ For a walkthrough of the framework and what it found in the product, see
   record typed passwords and tokens.
 - Known product defects are `xfail(strict=True)`: the test starts failing when the defect is fixed.
   Current ones: login `<label>`s not associated with inputs; vcluster name > 48 chars returns 500
-  instead of 422.
+  instead of 422; a project's unset lists are `null` instead of arrays (see "Response schemas").
 
 Watch a run: `uv run pytest -m ui --headed --slowmo 300`.
 
@@ -148,6 +148,25 @@ the run and shown in the Allure *Environment* panel.
 - Kubernetes `watch` endpoints are excluded: they are deprecated duplicates of get/list.
 - Counts calls made by the tests' API client, not the requests the browser makes in UI tests.
 
+## Response schemas
+
+Every successful response of a `management.loft.sh/v1` object or list is checked against its
+schema from the Platform's OpenAPI spec, inside the API client, so every API test, fixture and e2e
+setup validates without extra code. A mismatch fails the test with the JSON path of each error:
+
+```
+SchemaError: Project doesn't match its schema:
+  $.spec.displayName: 5 is not of type 'string'
+```
+
+- Schemas of all 138 management kinds are snapshotted in `framework/api/schemas.json` (descriptions
+  removed), refreshed together with the coverage snapshot: `make refresh-spec`.
+- Checks types, required fields and enums. Fields the spec doesn't list are allowed, as in
+  Kubernetes.
+- **Known deviations** (`KNOWN_DEVIATIONS` in `framework/api/schema.py`) are tolerated so they
+  don't fail every test, and each one has a strict-xfail test using `validate(..., strict=True)`.
+  Current one: a project returns `null` for its unset `spec.allowed*` lists; the spec says array.
+
 ## Logging
 
 Every API call is logged as `METHOD path -> status (ms)`. Logs appear in the output of failing
@@ -194,4 +213,5 @@ Run a subset: `uv run pytest -m "smoke and not slow"`.
 7. API coverage report
 8. Parallel runs, random order, retries
 9. CI (GitHub Actions)
-10. Permission tests, architecture diagram, demo script ← *this*
+10. Permission tests, architecture diagram, demo script
+11. Response schema validation ← *this*
