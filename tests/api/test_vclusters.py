@@ -11,7 +11,7 @@ from framework.factories import (
     vcluster_payload,
 )
 
-pytestmark = [pytest.mark.api, allure.feature("Virtual clusters")]
+pytestmark = [pytest.mark.api, pytest.mark.needs_activation, allure.feature("Virtual clusters")]
 
 # A vcluster whose template doesn't exist fails right away and never starts pods,
 # which keeps tests that only need *a* vcluster object fast and cheap.

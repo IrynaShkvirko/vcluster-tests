@@ -38,6 +38,7 @@ markers = [
     "ui: tests that drive the browser",
     "e2e: tests that mix API and UI",
     "slow: takes over ~30s (e.g. creates a real vcluster)",
+    "needs_activation: needs an activated Platform (fresh installs block vclusters and the UI)",
 ]
 
 [tool.ruff]

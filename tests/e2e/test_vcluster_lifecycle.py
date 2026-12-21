@@ -10,7 +10,12 @@ from framework.ui.pages.cluster_details_page import ClusterDetailsPage
 from framework.ui.pages.clusters_page import UI_STATUS_READY, ClustersPage
 from framework.ui.pages.create_cluster_page import VCLUSTER_TEMPLATE_TITLE, CreateClusterPage
 
-pytestmark = [pytest.mark.e2e, pytest.mark.slow, allure.feature("Virtual cluster lifecycle")]
+pytestmark = [
+    pytest.mark.e2e,
+    pytest.mark.slow,
+    pytest.mark.needs_activation,
+    allure.feature("Virtual cluster lifecycle"),
+]
 
 
 def test_created_via_api_shown_and_deleted_via_ui(

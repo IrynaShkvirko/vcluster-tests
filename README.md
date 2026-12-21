@@ -52,6 +52,25 @@ Watch a run: `uv run pytest -m ui --headed --slowmo 300`.
   tagged `retried` in Allure, and its failed attempt is kept under *Retries*: a retry should never
   hide a flaky test.
 
+## CI (GitHub Actions)
+
+`.github/workflows/tests.yml` runs on every pull request, on pushes to `main`, and on demand:
+
+1. **lint-and-unit**: ruff, mypy, unit tests.
+2. **platform**: creates a kind cluster, installs a fresh vCluster Platform with
+   `scripts/ci/start-platform.sh` (also usable locally against any throwaway cluster), runs
+   `make test-ci` (parallel, one retry), and publishes the API coverage in the job summary. The Allure
+   HTML report, API coverage and Playwright traces are uploaded as the `test-reports` artifact.
+
+The admin password is generated per job (the Platform is destroyed with it), so no repository
+secrets are needed.
+
+**Activation limit.** A fresh Platform must be activated with a one-time code sent by email before
+it allows vclusters or the logged-in UI, which a CI job can't receive. Tests that need an activated
+Platform are marked `needs_activation` and skipped in CI; run the full suite locally against an
+activated instance (`make test-parallel`). Everything else (auth, projects, login page, coverage)
+runs in CI.
+
 ## Test data
 
 - **Factories** (`framework/factories.py`) build valid payloads with unique names; tests override
@@ -117,6 +136,7 @@ conftest.py     shared fixtures
 | `ui`    | drives the browser |
 | `e2e`   | mixes API and UI |
 | `slow`  | takes over ~30s (e.g. creates a real vcluster) |
+| `needs_activation` | needs an activated Platform; skipped in CI (see "CI") |
 
 Run a subset: `uv run pytest -m "smoke and not slow"`.
 
@@ -129,5 +149,5 @@ Run a subset: `uv run pytest -m "smoke and not slow"`.
 5. UI foundation (page objects, login state)
 6. Virtual clusters and end-to-end lifecycle test
 7. API coverage report
-8. Parallel runs, random order, retries ← *this*
-9. CI (GitHub Actions)
+8. Parallel runs, random order, retries
+9. CI (GitHub Actions) ← *this*
