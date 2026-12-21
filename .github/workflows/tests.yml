@@ -1,0 +1,94 @@
+name: tests
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# A newer push to the same branch cancels the run in progress.
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  lint-and-unit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10
+        with:
+          enable-cache: true
+      - run: uv sync --frozen
+      - run: make lint
+      - run: uv run pytest -m unit
+
+  platform:
+    # Installs a fresh vCluster Platform in a kind cluster and tests against it.
+    needs: lint-and-unit
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      PLATFORM_VERSION: "5.0.1"
+      BASE_URL: https://localhost:9898
+      ADMIN_USER: admin
+      VERIFY_TLS: "false"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10
+        with:
+          enable-cache: true
+      - run: uv sync --frozen
+
+      # The Platform lives only for this job, so its admin password is generated here
+      # instead of being a repository secret. Masked in the logs.
+      - name: Generate admin password
+        run: |
+          password=$(openssl rand -hex 16)
+          echo "::add-mask::$password"
+          echo "ADMIN_PASSWORD=$password" >> "$GITHUB_ENV"
+
+      - uses: helm/kind-action@v1
+        with:
+          cluster_name: vcluster-tests
+
+      - name: Install vCluster Platform
+        run: scripts/ci/start-platform.sh
+
+      - name: Install Chromium
+        run: uv run playwright install --with-deps chromium
+
+      # A fresh Platform must be activated with a one-time code sent by email before it
+      # allows vclusters or the logged-in UI. CI can't do that, so those tests
+      # (marker needs_activation) run locally against an activated instance.
+      - name: Run tests
+        run: make test-ci ARGS='-m "not needs_activation"'
+
+      - name: API coverage summary
+        if: always()
+        run: |
+          if [ -f api-coverage/api-coverage.md ]; then
+            cat api-coverage/api-coverage.md >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Build Allure report
+        if: always()
+        run: |
+          npm install --global --silent allure-commandline@2
+          allure generate allure-results --output allure-report --clean
+
+      # Traces in test-results/ contain this job's admin password; it's harmless because the
+      # Platform is destroyed with the job.
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: test-reports
+          retention-days: 14
+          path: |
+            allure-report/
+            api-coverage/
+            test-results/

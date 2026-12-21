@@ -21,6 +21,7 @@ def login_page(anon_page: Page) -> LoginPage:
 
 
 @pytest.mark.smoke
+@pytest.mark.needs_activation
 def test_login_with_valid_credentials(login_page: LoginPage, config: Config) -> None:
     login_page.login(config.admin_user, config.admin_password)
 
@@ -48,6 +49,7 @@ def test_anonymous_user_redirected_to_login(anon_page: Page) -> None:
     expect(anon_page).to_have_url(re.compile(r"/login$"))
 
 
+@pytest.mark.needs_activation
 def test_logout_ends_session_and_revokes_access_key(
     login_page: LoginPage,
     config: Config,

@@ -1,5 +1,8 @@
 .PHONY: setup lint fmt test test-parallel test-ci test-fast test-unit smoke report clean refresh-spec
 
+# Extra pytest arguments, e.g. make test-ci ARGS='-m "not needs_activation"'
+ARGS ?=
+
 # Parallel workers. The Platform and its host cluster are shared, so keep this modest.
 WORKERS ?= 4
 
@@ -25,7 +28,7 @@ test-parallel:
 
 # CI: parallel, and one retry per failed test (retried tests are tagged "retried" in Allure).
 test-ci:
-	uv run pytest -n $(WORKERS) --reruns 1 --reruns-delay 2
+	uv run pytest -n $(WORKERS) --reruns 1 --reruns-delay 2 $(ARGS)
 
 # Everything except tests that create real vclusters (~1 min each).
 test-fast:

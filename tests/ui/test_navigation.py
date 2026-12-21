@@ -7,7 +7,7 @@ from playwright.sync_api import Page, expect
 from framework.ui.pages.app_shell import AppShell
 from framework.ui.pages.clusters_page import ClustersPage
 
-pytestmark = [pytest.mark.ui, allure.feature("Navigation")]
+pytestmark = [pytest.mark.ui, pytest.mark.needs_activation, allure.feature("Navigation")]
 
 
 @pytest.mark.smoke
