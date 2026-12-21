@@ -1,6 +1,7 @@
 import allure
 import pytest
 
+from framework.api import schema
 from framework.api.client import ApiError
 from framework.api.projects import Project, ProjectFactory, ProjectsApi
 from framework.factories import RUN_LABEL, project_payload, unique_name
@@ -88,3 +89,12 @@ def test_missing_project_not_found(projects: ProjectsApi, action: str) -> None:
     with pytest.raises(ApiError) as err:
         getattr(projects, action)(unique_name("missing"))
     assert err.value.status == 404
+
+
+@pytest.mark.xfail(
+    strict=True,
+    reason="Known defect: unset list fields (spec.allowed*) are null, the spec says array",
+)
+def test_project_matches_schema_exactly(projects: ProjectsApi, project: Project) -> None:
+    # Every response is already validated; this one also checks the tolerated deviations.
+    schema.validate(projects.get(project.name).raw, strict=True)

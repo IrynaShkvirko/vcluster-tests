@@ -1,4 +1,5 @@
-"""JSON client over Playwright's APIRequestContext: auth header, logging, typed errors."""
+"""JSON client over Playwright's APIRequestContext: auth header, logging, typed errors, and
+schema validation of every successful response."""
 
 import json
 import logging
@@ -9,6 +10,7 @@ from typing import Any
 import allure
 from playwright.sync_api import APIRequestContext
 
+from framework.api import schema
 from framework.coverage import recorder
 from framework.redact import redact
 
@@ -60,6 +62,7 @@ class ApiClient:
         # show up as a failed step inside a passing test.
         if response.status >= 400:
             raise ApiError(method, path, response.status, parsed)
+        schema.validate(parsed)
         return parsed
 
     def get(self, path: str) -> Any:

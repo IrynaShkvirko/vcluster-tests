@@ -35,7 +35,7 @@ In the Allure report, show:
 - an API test: every call is a step with the request and response attached; passwords and keys
   are `***`
 - the *Environment* panel: Platform version and **API coverage**
-- a known-defect test shown as an expected failure (xfail)
+- a known-defect test shown as an expected failure (xfail), e.g. `test_project_matches_schema_exactly`
 
 Then `cat api-coverage/api-coverage.md`: operations covered per resource, the status codes seen,
 and what's missing.
@@ -44,7 +44,7 @@ and what's missing.
 
 | File | Point |
 |---|---|
-| `framework/api/client.py` | one place for logging, masking, Allure steps, coverage recording |
+| `framework/api/client.py` | one place for logging, masking, Allure steps, coverage recording, schema checks |
 | `conftest.py` → `project_factory` | test data with unique names, labels and cleanup after the test |
 | `framework/ui/pages/login_page.py` | role locators; the comment on why not `get_by_label` |
 | `tests/e2e/test_vcluster_lifecycle.py` | arrange through the API, act in the UI, verify through the API |
@@ -68,6 +68,7 @@ and what's missing.
 |---|---|
 | vcluster name over 48 characters returns **500** instead of 422 | `xfail(strict=True)` + 48-char boundary test |
 | Login form `<label>`s not associated with their inputs (accessibility) | `xfail(strict=True)` |
+| A project returns `null` for 4 unset list fields; its own OpenAPI schema says array (breaks generated clients in typed languages) | found by schema validation; tolerated + `xfail(strict=True)` |
 | Unknown template or cluster **accepted (201)**, failure reported later in status | test asserts the async `Failed` / `TemplateNotFound` |
 | Failed login returns **400**, not 401; same message for unknown user and wrong password | tests pin the behavior (no user enumeration) |
 | **Logout revokes the access key on the server** (good) | test checks the old key gets 401 |
@@ -87,7 +88,6 @@ and what's missing.
 
 ## 7. What's next (1 min)
 
-- Validate responses against the OpenAPI schemas (the spec snapshot script is already there).
 - More resources (teams, templates, spaces) through `ResourceApi`.
 - Accessibility checks (axe-core) on the main pages.
 - A path to activate the Platform in CI (license key from vCluster), to run the full suite there.
