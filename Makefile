@@ -45,11 +45,11 @@ report:
 	allure generate allure-results -o allure-report --clean
 	allure open allure-report
 
-# Delete every project the tests created (labelled managed-by=vcluster-tests).
+# Delete everything the tests created (labelled managed-by=vcluster-tests).
 clean:
 	uv run python -m vct.utils.cleanup
 
-# Re-snapshot the API operations from the running Platform (after a Platform upgrade).
+# Re-snapshot the API operations and schemas from the running Platform (after an upgrade).
 refresh-spec:
 	uv run python -m vct.coverage.spec
 
