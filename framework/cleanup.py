@@ -15,6 +15,7 @@ from framework.api import platform
 from framework.api.client import ApiClient
 from framework.api.projects import ProjectsApi
 from framework.api.resource import ResourceApi
+from framework.api.users import UsersApi
 from framework.api.vclusters import VClustersApi
 from framework.config import load_config
 from framework.factories import MANAGED_BY
@@ -62,7 +63,11 @@ def main(argv: list[str] | None = None) -> None:
         client = ApiClient(authed, token)
         older_than = timedelta(minutes=args.older_than_minutes)
         # Virtual clusters first: they live inside projects.
-        removed = sweep(VClustersApi(client), older_than) + sweep(ProjectsApi(client), older_than)
+        removed = (
+            sweep(VClustersApi(client), older_than)
+            + sweep(ProjectsApi(client), older_than)
+            + sweep(UsersApi(client), older_than)
+        )
         print(f"Removed {len(removed)} object(s).")
         context.dispose()
         authed.dispose()
