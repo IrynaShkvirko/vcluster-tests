@@ -14,6 +14,7 @@ make test-unit         # framework self-tests only, no Platform needed
 make smoke             # critical-path checks
 make test-fast         # everything except tests that create real vclusters (~1 min each)
 make clean             # delete all test-created data from the Platform
+make refresh-spec      # re-snapshot the API operations (after a Platform upgrade)
 ```
 
 ## UI tests
@@ -54,6 +55,18 @@ Every run writes results to `allure-results/`. `make report` builds the HTML rep
 - Captured logs are attached to each test.
 - The *Environment* panel shows the Platform version and URL; pytest markers appear as tags,
   and tests are grouped by feature.
+
+## API coverage
+
+Every run that calls the API writes `api-coverage/api-coverage.md` (and `.json`): which operations
+of the management API (`management.loft.sh/v1`) the tests called, with the status codes seen, and
+what's still missing in the resources under test. The headline number is also printed at the end of
+the run and shown in the Allure *Environment* panel.
+
+- Measured against a snapshot of the spec, `framework/coverage/operations.json` (one operation per
+  line), so numbers only change when tests change. After a Platform upgrade: `make refresh-spec`.
+- Kubernetes `watch` endpoints are excluded: they are deprecated duplicates of get/list.
+- Counts calls made by the tests' API client, not the requests the browser makes in UI tests.
 
 ## Logging
 
@@ -96,7 +109,7 @@ Run a subset: `uv run pytest -m "smoke and not slow"`.
 3. Allure reporting
 4. Projects API, data factories and cleanup
 5. UI foundation (page objects, login state)
-6. Virtual clusters and end-to-end lifecycle test ← *this*
-7. API coverage report
+6. Virtual clusters and end-to-end lifecycle test
+7. API coverage report ← *this*
 8. Parallel runs, random order, retries
 9. CI (GitHub Actions)

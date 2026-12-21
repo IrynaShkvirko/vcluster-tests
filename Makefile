@@ -1,4 +1,4 @@
-.PHONY: setup lint fmt test test-fast test-unit smoke report clean
+.PHONY: setup lint fmt test test-fast test-unit smoke report clean refresh-spec
 
 setup:
 	uv sync
@@ -35,3 +35,7 @@ report:
 # Delete every project the tests created (labelled managed-by=vcluster-tests).
 clean:
 	uv run python -m framework.cleanup
+
+# Re-snapshot the API operations from the running Platform (after a Platform upgrade).
+refresh-spec:
+	uv run python -m framework.coverage.spec
