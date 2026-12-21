@@ -7,12 +7,15 @@ CLI: `uv run python -m framework.cleanup [--older-than-minutes N]` (or `make cle
 import argparse
 import logging
 from datetime import UTC, datetime, timedelta
+from typing import Any
 
 from playwright.sync_api import sync_playwright
 
 from framework.api import platform
 from framework.api.client import ApiClient
 from framework.api.projects import ProjectsApi
+from framework.api.resource import ResourceApi
+from framework.api.vclusters import VClustersApi
 from framework.config import load_config
 from framework.factories import MANAGED_BY
 
@@ -25,16 +28,18 @@ def is_stale(created_at: str, older_than: timedelta, now: datetime) -> bool:
     return now - created >= older_than
 
 
-def sweep(projects: ProjectsApi, older_than: timedelta, now: datetime | None = None) -> list[str]:
-    """Delete test projects older than `older_than`; return their names."""
+def sweep(
+    resources: ResourceApi[Any], older_than: timedelta, now: datetime | None = None
+) -> list[str]:
+    """Delete test-created objects older than `older_than`; return their names."""
     now = now or datetime.now(UTC)
     removed = []
-    for project in projects.list(SELECTOR):
-        if not project.deleting and is_stale(project.created_at, older_than, now):
-            projects.delete_if_exists(project.name)
-            removed.append(project.name)
+    for item in resources.list(SELECTOR):
+        if not item.deleting and is_stale(item.created_at, older_than, now):
+            resources.delete_if_exists(item.name)
+            removed.append(item.name)
     if removed:
-        log.info("Removed %d leftover project(s): %s", len(removed), ", ".join(removed))
+        log.info("Removed %d leftover object(s): %s", len(removed), ", ".join(removed))
     return removed
 
 
@@ -54,10 +59,11 @@ def main(argv: list[str] | None = None) -> None:
         authed = pw.request.new_context(
             base_url=config.base_url, ignore_https_errors=not config.verify_tls
         )
-        removed = sweep(
-            ProjectsApi(ApiClient(authed, token)), timedelta(minutes=args.older_than_minutes)
-        )
-        print(f"Removed {len(removed)} project(s).")
+        client = ApiClient(authed, token)
+        older_than = timedelta(minutes=args.older_than_minutes)
+        # Virtual clusters first: they live inside projects.
+        removed = sweep(VClustersApi(client), older_than) + sweep(ProjectsApi(client), older_than)
+        print(f"Removed {len(removed)} object(s).")
         context.dispose()
         authed.dispose()
 

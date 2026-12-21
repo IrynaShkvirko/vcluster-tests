@@ -1,5 +1,7 @@
-"""Browser fixtures. Builds on pytest-playwright's `browser` and `new_context` fixtures,
-so every context here gets its tracing/screenshot handling (see pyproject addopts)."""
+"""Browser fixtures for tests/ui and tests/e2e.
+
+Builds on pytest-playwright's `browser` and `new_context` fixtures, so every context here
+gets its tracing/screenshot handling (see pyproject addopts)."""
 
 from collections.abc import Generator
 from pathlib import Path

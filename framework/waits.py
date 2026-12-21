@@ -5,7 +5,11 @@ from collections.abc import Callable
 
 
 def wait_until[T](
-    condition: Callable[[], T], *, timeout: float = 60, interval: float = 1, what: str = "condition"
+    condition: Callable[[], T | None],
+    *,
+    timeout: float = 60,
+    interval: float = 1,
+    what: str = "condition",
 ) -> T:
     """Call `condition` until it returns a truthy value, and return that value.
 
