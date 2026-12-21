@@ -12,12 +12,15 @@ def test_defaults_and_trailing_slash() -> None:
     assert cfg.base_url == "https://localhost:9898"
     assert cfg.admin_user == "admin"
     assert cfg.verify_tls is False
+    assert cfg.platform_version is None
 
 
 def test_overrides() -> None:
-    cfg = load_config({**BASE, "ADMIN_USER": "qa", "VERIFY_TLS": "True"})
+    overrides = {"ADMIN_USER": "qa", "VERIFY_TLS": "True", "PLATFORM_VERSION": "5.0.1"}
+    cfg = load_config({**BASE, **overrides})
     assert cfg.admin_user == "qa"
     assert cfg.verify_tls is True
+    assert cfg.platform_version == "5.0.1"
 
 
 def test_missing_required_lists_all_names() -> None:

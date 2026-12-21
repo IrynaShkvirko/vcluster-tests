@@ -19,6 +19,7 @@ class Config:
     admin_user: str
     admin_password: str = field(repr=False)  # never printed in logs or tracebacks
     verify_tls: bool
+    platform_version: str | None = None  # if set, the run stops unless the Platform matches
 
 
 def load_config(environ: Mapping[str, str] | None = None) -> Config:
@@ -36,4 +37,5 @@ def load_config(environ: Mapping[str, str] | None = None) -> Config:
         admin_user=environ.get("ADMIN_USER", "admin"),
         admin_password=environ["ADMIN_PASSWORD"],
         verify_tls=environ.get("VERIFY_TLS", "false").lower() in ("1", "true", "yes"),
+        platform_version=environ.get("PLATFORM_VERSION") or None,
     )

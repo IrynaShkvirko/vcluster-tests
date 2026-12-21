@@ -1,0 +1,59 @@
+"""JSON client over Playwright's APIRequestContext: auth header, logging, typed errors."""
+
+import json
+import logging
+import time
+from collections.abc import Callable
+from typing import Any
+
+from playwright.sync_api import APIRequestContext
+
+from framework.redact import redact
+
+log = logging.getLogger("vct.api")
+
+
+class ApiError(Exception):
+    """Raised for any HTTP status >= 400. Tests assert on `.status` and `.message`."""
+
+    def __init__(self, method: str, path: str, status: int, body: Any) -> None:
+        self.status = status
+        self.body = body
+        self.message = body.get("message", "") if isinstance(body, dict) else str(body)
+        super().__init__(f"{method} {path} -> {status}: {self.message}")
+
+
+class ApiClient:
+    def __init__(self, context: APIRequestContext, token: str | None = None) -> None:
+        self._context = context
+        # Headers are never logged, so the token can't leak through this client.
+        self._headers = {"Authorization": f"Bearer {token}"} if token is not None else {}
+
+    def request(self, method: str, path: str, body: Any = None) -> Any:
+        """Send a request and return the parsed JSON body; raise ApiError on failure."""
+        log.debug("%s %s request=%s", method, path, redact(body))
+        started = time.monotonic()
+        response = self._context.fetch(path, method=method, headers=self._headers, data=body)
+        elapsed_ms = (time.monotonic() - started) * 1000
+
+        text = response.text()
+        try:
+            parsed: Any = json.loads(text) if text else None
+        except json.JSONDecodeError:
+            parsed = text
+
+        log.info("%s %s -> %d (%.0f ms)", method, path, response.status, elapsed_ms)
+        log.debug("%s %s response=%s", method, path, redact(parsed))
+        if response.status >= 400:
+            raise ApiError(method, path, response.status, parsed)
+        return parsed
+
+    def get(self, path: str) -> Any:
+        return self.request("GET", path)
+
+    def post(self, path: str, body: Any) -> Any:
+        return self.request("POST", path, body)
+
+
+# Signature of the `new_client` fixture: new_client(token=None) -> ApiClient
+ClientFactory = Callable[..., ApiClient]
