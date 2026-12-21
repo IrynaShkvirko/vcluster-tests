@@ -13,6 +13,8 @@ make test              # run the suite (needs a running Platform)
 make test-unit         # framework self-tests only, no Platform needed
 make smoke             # critical-path checks
 make test-fast         # everything except tests that create real vclusters (~1 min each)
+make test-parallel     # 4 workers (WORKERS=n to change), random order
+make test-ci           # parallel + one retry per failed test
 make clean             # delete all test-created data from the Platform
 make refresh-spec      # re-snapshot the API operations (after a Platform upgrade)
 ```
@@ -33,6 +35,22 @@ make refresh-spec      # re-snapshot the API operations (after a Platform upgrad
   instead of 422.
 
 Watch a run: `uv run pytest -m ui --headed --slowmo 300`.
+
+## Parallel runs, random order, retries
+
+- **pytest-xdist**: `make test-parallel` (`-n 4`). Tests are parallel-safe because every test creates
+  its own uniquely named data; each worker logs in and keeps its own browser state.
+- Tests marked `slow` (they create real vclusters) are put in one xdist group, so they run one at a
+  time on a single worker instead of starting many control planes at once on the shared host cluster.
+  That costs wall time (~90s instead of ~60s on 4 workers); drop the group in `conftest.py` if the
+  host has room.
+- **pytest-randomly** shuffles test order on every run, to catch hidden dependencies between tests.
+  The seed is printed at the top; repeat an order with `--randomly-seed=<seed>`, or turn
+  it off with `-p no:randomly`.
+- One **run id** (label `test-run`) is shared by all workers of a run.
+- **Retries** (`--reruns 1`) are for CI only (`make test-ci`), never locally. A retried test is
+  tagged `retried` in Allure, and its failed attempt is kept under *Retries*: a retry should never
+  hide a flaky test.
 
 ## Test data
 
@@ -110,6 +128,6 @@ Run a subset: `uv run pytest -m "smoke and not slow"`.
 4. Projects API, data factories and cleanup
 5. UI foundation (page objects, login state)
 6. Virtual clusters and end-to-end lifecycle test
-7. API coverage report ← *this*
-8. Parallel runs, random order, retries
+7. API coverage report
+8. Parallel runs, random order, retries ← *this*
 9. CI (GitHub Actions)

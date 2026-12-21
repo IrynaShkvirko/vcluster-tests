@@ -1,4 +1,7 @@
-.PHONY: setup lint fmt test test-fast test-unit smoke report clean refresh-spec
+.PHONY: setup lint fmt test test-parallel test-ci test-fast test-unit smoke report clean refresh-spec
+
+# Parallel workers. The Platform and its host cluster are shared, so keep this modest.
+WORKERS ?= 4
 
 setup:
 	uv sync
@@ -16,6 +19,13 @@ fmt:
 
 test:
 	uv run pytest
+
+test-parallel:
+	uv run pytest -n $(WORKERS)
+
+# CI: parallel, and one retry per failed test (retried tests are tagged "retried" in Allure).
+test-ci:
+	uv run pytest -n $(WORKERS) --reruns 1 --reruns-delay 2
 
 # Everything except tests that create real vclusters (~1 min each).
 test-fast:

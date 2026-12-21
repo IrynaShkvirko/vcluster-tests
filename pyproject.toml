@@ -6,6 +6,9 @@ dependencies = [
     "allure-pytest>=2.16.2",
     "pytest>=9.2.0",
     "pytest-playwright>=0.10.0",
+    "pytest-randomly>=5.1.0",
+    "pytest-rerunfailures>=16.7",
+    "pytest-xdist>=3.9.0",
     "python-dotenv>=1.2.4",
 ]
 
@@ -22,6 +25,7 @@ addopts = """
     -ra --strict-markers --strict-config
     --alluredir=allure-results --clean-alluredir
     --browser=chromium --tracing=retain-on-failure --screenshot=only-on-failure --output=test-results
+    --dist=loadgroup
 """
 # Logs are shown for failing tests; add --log-level=DEBUG for (redacted) bodies, -o log_cli=true to stream.
 log_level = "INFO"

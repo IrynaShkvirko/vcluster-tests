@@ -55,8 +55,10 @@ def test_delete_project(projects: ProjectsApi, project_factory: ProjectFactory) 
     project = project_factory()
     projects.delete(project.name)
 
-    assert projects.get(project.name).deleting  # asynchronous: marked first...
-    projects.wait_deleted(project.name, timeout=60)  # ...then gone
+    # Only the end state is guaranteed. Usually the project lingers as "deleting" for a few
+    # seconds (cleanup finalizer), but if DELETE arrives before the controller added that
+    # finalizer it is gone at once: asserting the in-between state was flaky under load.
+    projects.wait_deleted(project.name, timeout=60)
 
 
 def test_create_duplicate_name_conflicts(
