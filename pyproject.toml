@@ -18,7 +18,11 @@ dev = [
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-addopts = "-ra --strict-markers --strict-config --alluredir=allure-results --clean-alluredir"
+addopts = """
+    -ra --strict-markers --strict-config
+    --alluredir=allure-results --clean-alluredir
+    --browser=chromium --tracing=retain-on-failure --screenshot=only-on-failure --output=test-results
+"""
 # Logs are shown for failing tests; add --log-level=DEBUG for (redacted) bodies, -o log_cli=true to stream.
 log_level = "INFO"
 log_format = "%(asctime)s.%(msecs)03d %(levelname)-5s %(name)s: %(message)s"

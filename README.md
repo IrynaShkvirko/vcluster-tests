@@ -6,7 +6,7 @@ Python, pytest and Playwright.
 ## Quick start
 
 ```bash
-make setup             # install pinned dependencies + git hooks (needs uv)
+make setup             # install pinned dependencies, Chromium, git hooks (needs uv)
 cp .env.example .env   # then set ADMIN_PASSWORD
 make lint              # ruff + mypy
 make test              # run the suite (needs a running Platform)
@@ -14,6 +14,21 @@ make test-unit         # framework self-tests only, no Platform needed
 make smoke             # critical-path checks
 make clean             # delete all test-created data from the Platform
 ```
+
+## UI tests
+
+- **Page objects** (`framework/ui/pages/`) locate elements by role and accessible name, the way a
+  user or screen reader finds them. The Platform UI is closed source and has almost no `data-testid`s.
+- **Login once per session**: `ui_storage_state` logs in through the UI and saves the browser
+  state; `page` starts already logged in. Tests that log out use `anon_page` and log in themselves,
+  because logout revokes the access key on the server.
+- Requests to **third-party hosts are blocked** (the UI loads analytics and widgets).
+- **On failure**: a screenshot is attached to the Allure report; the Playwright trace is kept in
+  `test-results/` and the report shows the command to open it. Traces are not attached because they
+  record typed passwords and tokens.
+- Known product defects are `xfail(strict=True)`: the test starts failing when the defect is fixed.
+
+Watch a run: `uv run pytest -m ui --headed --slowmo 300`.
 
 ## Test data
 
@@ -47,7 +62,9 @@ headers are never logged.
 ```
 framework/      reusable code: config, API client, page objects, plugins
   api/          HTTP client (Playwright APIRequestContext) and endpoint helpers
+  ui/pages/     page objects
 tests/api/      REST API tests
+tests/ui/       browser tests (+ their fixtures in tests/ui/conftest.py)
 tests/unit/     self-tests of the framework (no Platform needed)
 conftest.py     shared fixtures
 ```
@@ -70,8 +87,8 @@ Run a subset: `uv run pytest -m "smoke and not slow"`.
 1. Skeleton and tooling
 2. API client, auth and logging
 3. Allure reporting
-4. Projects API, data factories and cleanup ← *this*
-5. UI foundation (page objects, login state)
+4. Projects API, data factories and cleanup
+5. UI foundation (page objects, login state) ← *this*
 6. Virtual clusters and end-to-end lifecycle test
 7. API coverage report
 8. Parallel runs, random order, retries

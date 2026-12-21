@@ -2,6 +2,7 @@
 
 setup:
 	uv sync
+	uv run playwright install chromium
 	uv run pre-commit install
 
 lint:
