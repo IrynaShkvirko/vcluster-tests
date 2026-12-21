@@ -61,6 +61,9 @@ and what's missing.
 - *A flaky test found by random parallel runs.* `test_delete_project` asserted an in-between
   "deleting" state. If DELETE arrives before the controller adds its cleanup finalizer, the project
   is gone at once. It failed about 1 run in 5 with `-n 4`; now it asserts only the end state.
+- *Leaked test data found by the cleanup check.* When schema validation was added, a create whose
+  response failed validation left the project behind: the factory recorded the name only after a
+  successful create. Factories now record it before the request.
 
 **Product findings**
 
@@ -69,6 +72,8 @@ and what's missing.
 | vcluster name over 48 characters returns **500** instead of 422 | `xfail(strict=True)` + 48-char boundary test |
 | Login form `<label>`s not associated with their inputs (accessibility) | `xfail(strict=True)` |
 | A project returns `null` for 4 unset list fields; its own OpenAPI schema says array (breaks generated clients in typed languages) | found by schema validation; tolerated + `xfail(strict=True)` |
+| A team accepts a user name that doesn't exist (a typo goes unnoticed) | test pins the behavior |
+| Team membership grants project access about a second later (asynchronous), read-only | test waits for it, then checks a write is 403 |
 | Unknown template or cluster **accepted (201)**, failure reported later in status | test asserts the async `Failed` / `TemplateNotFound` |
 | Failed login returns **400**, not 401; same message for unknown user and wrong password | tests pin the behavior (no user enumeration) |
 | **Logout revokes the access key on the server** (good) | test checks the old key gets 401 |
@@ -88,6 +93,7 @@ and what's missing.
 
 ## 7. What's next (1 min)
 
-- More resources (teams, templates, spaces) through `ResourceApi`.
+- More resources (spaces, project secrets) through `ResourceApi`; secrets also need their `data`
+  masked in logs and reports.
 - Accessibility checks (axe-core) on the main pages.
 - A path to activate the Platform in CI (license key from vCluster), to run the full suite there.

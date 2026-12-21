@@ -28,6 +28,15 @@ class ResourceApi[T]:
     def get(self, name: str) -> T:
         return self._parse(self._client.get(f"{self._path}/{name}"))
 
+    def update(self, name: str, **spec: Any) -> T:
+        """Set spec fields, e.g. update(name, displayName="x").
+
+        Uses JSON patch, not PUT: the Platform edits objects right after they are
+        created, so a PUT of a just-read object often fails with 409 Conflict.
+        """
+        ops = [{"op": "add", "path": f"/spec/{key}", "value": value} for key, value in spec.items()]
+        return self._parse(self._client.patch(f"{self._path}/{name}", ops))
+
     def list(self, label_selector: str | None = None) -> list[T]:
         query = f"?labelSelector={quote(label_selector)}" if label_selector else ""
         return [self._parse(item) for item in self._client.get(self._path + query)["items"]]

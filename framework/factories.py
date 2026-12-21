@@ -1,8 +1,11 @@
 """Test data builders: valid defaults, override only what a test cares about."""
 
 import uuid
+from collections.abc import Callable
 from datetime import UTC, datetime
 from typing import Any
+
+from framework.api.client import ApiError
 
 # Every object the tests create carries these labels, so leftovers can be found and removed.
 MANAGED_BY = {"managed-by": "vcluster-tests"}
@@ -78,3 +81,64 @@ def user_payload(
         "metadata": {"name": name, "labels": {**MANAGED_BY, **(labels or {})}},
         "spec": {"username": name, "subject": name, "displayName": display_name or name},
     }
+
+
+def team_payload(
+    name: str | None = None,
+    *,
+    display_name: str | None = None,
+    users: list[str] | None = None,
+    labels: dict[str, str] | None = None,
+) -> dict[str, Any]:
+    name = name or unique_name("team")
+    return {
+        "apiVersion": "management.loft.sh/v1",
+        "kind": "Team",
+        "metadata": {"name": name, "labels": {**MANAGED_BY, **(labels or {})}},
+        "spec": {"displayName": display_name or name, "users": users or []},
+    }
+
+
+# vcluster chart version of the built-in template on Platform 5.0.1; the API requires one.
+DEFAULT_VCLUSTER_CHART_VERSION = "0.38.1"
+
+
+def vcluster_template_payload(
+    name: str | None = None,
+    *,
+    display_name: str | None = None,
+    chart_version: str = DEFAULT_VCLUSTER_CHART_VERSION,
+    values: str = "sync:\n  toHost:\n    ingresses:\n      enabled: true\n",
+    access: list[dict[str, Any]] | None = None,
+    labels: dict[str, str] | None = None,
+) -> dict[str, Any]:
+    """A template; `access` rules (e.g. [{"verbs": ["get"], "users": [name]}]) share it."""
+    name = name or unique_name("tpl")
+    spec: dict[str, Any] = {
+        "displayName": display_name or name,
+        "template": {"helmRelease": {"chart": {"version": chart_version}, "values": values}},
+    }
+    if access is not None:
+        spec["access"] = access
+    return {
+        "apiVersion": "management.loft.sh/v1",
+        "kind": "VirtualClusterTemplate",
+        "metadata": {"name": name, "labels": {**MANAGED_BY, **(labels or {})}},
+        "spec": spec,
+    }
+
+
+def create_tracked[T](
+    create: Callable[[dict[str, Any]], T], payload: dict[str, Any], created: list[str]
+) -> T:
+    """Record the name before the request: if the server creates the object but the client then
+    raises (e.g. a schema mismatch in the response), it is still deleted after the test. If the
+    server refuses (ApiError), forget it: nothing was created, and on a 409 the existing object
+    isn't ours to delete."""
+    name = payload["metadata"]["name"]
+    created.append(name)
+    try:
+        return create(payload)
+    except ApiError:
+        created.remove(name)
+        raise

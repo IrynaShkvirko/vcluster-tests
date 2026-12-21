@@ -15,6 +15,8 @@ from framework.api import platform
 from framework.api.client import ApiClient
 from framework.api.projects import ProjectsApi
 from framework.api.resource import ResourceApi
+from framework.api.teams import TeamsApi
+from framework.api.templates import VClusterTemplatesApi
 from framework.api.users import UsersApi
 from framework.api.vclusters import VClustersApi
 from framework.config import load_config
@@ -67,6 +69,8 @@ def main(argv: list[str] | None = None) -> None:
             sweep(VClustersApi(client), older_than)
             + sweep(ProjectsApi(client), older_than)
             + sweep(UsersApi(client), older_than)
+            + sweep(TeamsApi(client), older_than)
+            + sweep(VClusterTemplatesApi(client), older_than)
         )
         print(f"Removed {len(removed)} object(s).")
         context.dispose()

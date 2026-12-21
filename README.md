@@ -38,7 +38,7 @@ flowchart TB
 
     subgraph framework["framework/: how"]
         pages["ui/pages<br/>page objects, role locators"]
-        resources["api: ResourceApi → ProjectsApi, VClustersApi, UsersApi"]
+        resources["api: ResourceApi → Projects, VClusters,<br/>Users, Teams, VClusterTemplates"]
         client["api/client: ApiClient<br/>logging, secret masking, Allure steps,<br/>schema checks"]
         support["factories · waits · cleanup · config"]
         coverage["coverage<br/>recorder + report plugin"]
@@ -106,22 +106,25 @@ The admin password is generated per job (the Platform is destroyed with it), so 
 secrets are needed.
 
 **Activation limit.** A fresh Platform must be activated with a one-time code sent by email before
-it allows vclusters or the logged-in UI, which a CI job can't receive. Tests that need an activated
-Platform are marked `needs_activation` and skipped in CI; run the full suite locally against an
-activated instance (`make test-parallel`). Everything else (auth, projects, login page, coverage)
-runs in CI.
+it allows vclusters, teams or the logged-in UI, which a CI job can't receive. Tests that need an
+activated Platform are marked `needs_activation` and skipped in CI; run the full suite locally
+against an activated instance (`make test-parallel`). Everything else (auth, projects, users,
+templates, login page, coverage) runs in CI.
 
 ## Test data
 
 - **Factories** (`framework/factories.py`) build valid payloads with unique names; tests override
   only what they care about: `project_factory(display_name="Team A")`.
-- **Factory fixtures** (`project_factory`, `project`, `vcluster_factory`, `user_factory`) create
-  through the API and delete everything they created after the test, pass or fail.
+- **Factory fixtures** (`project_factory`, `project`, `vcluster_factory`, `user_factory`,
+  `team_factory`, `template_factory`) create through the API and delete everything they created
+  after the test, pass or fail. The name is recorded before the create request, so an object the
+  server created is cleaned up even if the client then raised (e.g. on a schema mismatch).
 - **Permissions**: `restricted_api` is a client logged in as a fresh user with no extra rights
   (`user_factory` sets a random password). Permission tests only attempt writes on objects the tests
   created, so a broken permission check can't damage real data.
 - **New resource = model + `ResourceApi` subclass** (`framework/api/resource.py` holds the shared
-  create/get/list/delete/wait logic).
+  create/get/list/update/delete/wait logic). Teams and templates (`teams.py`, `templates.py`) are
+  about 40 lines each.
 - Every object is labelled `managed-by=vcluster-tests` and `test-run=<run id>`. At session start,
   leftovers older than 2 hours (from crashed runs) are deleted. `make clean` deletes all of them.
 - Asynchronous state is polled with `wait_until()` (`framework/waits.py`), never `sleep()`.
@@ -214,4 +217,5 @@ Run a subset: `uv run pytest -m "smoke and not slow"`.
 8. Parallel runs, random order, retries
 9. CI (GitHub Actions)
 10. Permission tests, architecture diagram, demo script
-11. Response schema validation ← *this*
+11. Response schema validation
+12. Teams and vcluster templates ← *this*
