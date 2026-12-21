@@ -1,9 +1,11 @@
 import logging
+import os
 import platform as py_platform
 from collections.abc import Iterator
 from datetime import timedelta
 from typing import Any
 
+import allure
 import pytest
 from playwright.sync_api import APIRequestContext, Playwright
 from playwright.sync_api import Error as PlaywrightError
@@ -20,6 +22,33 @@ from framework.reporting import write_environment
 pytest_plugins = ["framework.coverage.plugin"]
 
 log = logging.getLogger("vct.setup")
+
+RUN_ID_ENV = "VCT_RUN_ID"
+# Tests that create real vclusters run on one xdist worker, one at a time, so a parallel run
+# doesn't start many control planes at once on the shared host cluster.
+SLOW_GROUP = "vclusters"
+
+
+def pytest_configure(config: pytest.Config) -> None:
+    # Set before xdist starts its workers, which inherit the environment:
+    # all workers of one run share one run id.
+    os.environ.setdefault(RUN_ID_ENV, new_run_id())
+
+
+def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
+    for item in items:
+        if item.get_closest_marker("slow"):
+            item.add_marker(pytest.mark.xdist_group(SLOW_GROUP))
+
+
+@pytest.fixture(autouse=True)
+def _tag_retried_in_allure(request: pytest.FixtureRequest) -> None:
+    """With --reruns (CI only), tag a retried attempt so flaky tests stand out in Allure.
+
+    allure-pytest has no flaky flag; the earlier failed attempt shows under "Retries".
+    """
+    if getattr(request.node, "execution_count", 1) > 1:
+        allure.dynamic.tag("retried")
 
 
 @pytest.fixture(scope="session")
@@ -97,7 +126,7 @@ STALE_AFTER = timedelta(hours=2)
 
 @pytest.fixture(scope="session")
 def run_id() -> str:
-    run = new_run_id()
+    run = os.environ[RUN_ID_ENV]
     log.info("Test run %s (label %s=%s)", run, RUN_LABEL, run)
     return run
 
