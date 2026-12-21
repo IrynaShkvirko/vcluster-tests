@@ -1,4 +1,4 @@
-.PHONY: setup lint fmt test test-unit smoke report clean
+.PHONY: setup lint fmt test test-fast test-unit smoke report clean
 
 setup:
 	uv sync
@@ -16,6 +16,10 @@ fmt:
 
 test:
 	uv run pytest
+
+# Everything except tests that create real vclusters (~1 min each).
+test-fast:
+	uv run pytest -m "not slow"
 
 test-unit:
 	uv run pytest -m unit

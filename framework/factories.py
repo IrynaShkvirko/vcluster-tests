@@ -33,3 +33,32 @@ def project_payload(
         "metadata": {"name": name, "labels": {**MANAGED_BY, **(labels or {})}},
         "spec": {"displayName": display_name or name, "description": description},
     }
+
+
+# Defaults of a fresh Platform install: the built-in template and the host cluster it runs on.
+DEFAULT_VCLUSTER_TEMPLATE = "vcluster-pro-template"
+DEFAULT_CONTROL_PLANE_CLUSTER = "loft-cluster"
+
+
+def vcluster_payload(
+    name: str | None = None,
+    *,
+    display_name: str | None = None,
+    template: str = DEFAULT_VCLUSTER_TEMPLATE,
+    cluster: str = DEFAULT_CONTROL_PLANE_CLUSTER,
+    owner: str = "admin",
+    labels: dict[str, str] | None = None,
+) -> dict[str, Any]:
+    """Same shape the UI sends when creating a cluster from a template."""
+    name = name or unique_name("vc")
+    return {
+        "apiVersion": "management.loft.sh/v1",
+        "kind": "VirtualClusterInstance",
+        "metadata": {"name": name, "labels": {**MANAGED_BY, **(labels or {})}},
+        "spec": {
+            "displayName": display_name or name,
+            "owner": {"user": owner},
+            "templateRef": {"name": template},
+            "clusterRef": {"cluster": cluster},
+        },
+    }

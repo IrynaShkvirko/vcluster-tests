@@ -11,9 +11,10 @@ from playwright.sync_api import Error as PlaywrightError
 from framework.api import platform
 from framework.api.client import ApiClient, ClientFactory
 from framework.api.projects import Project, ProjectFactory, ProjectsApi
+from framework.api.vclusters import VCluster, VClusterFactory, VClustersApi
 from framework.cleanup import sweep
 from framework.config import Config, load_config
-from framework.factories import RUN_LABEL, new_run_id, project_payload
+from framework.factories import RUN_LABEL, new_run_id, project_payload, vcluster_payload
 from framework.reporting import write_environment
 
 log = logging.getLogger("vct.setup")
@@ -105,7 +106,14 @@ def projects(api: ApiClient) -> ProjectsApi:
 
 
 @pytest.fixture(scope="session")
-def stale_data_swept(projects: ProjectsApi) -> None:
+def vclusters(api: ApiClient) -> VClustersApi:
+    """Virtual clusters of the `default` project."""
+    return VClustersApi(api)
+
+
+@pytest.fixture(scope="session")
+def stale_data_swept(projects: ProjectsApi, vclusters: VClustersApi) -> None:
+    sweep(vclusters, older_than=STALE_AFTER)  # before projects: they live inside them
     sweep(projects, older_than=STALE_AFTER)
 
 
@@ -133,3 +141,25 @@ def project_factory(
 @pytest.fixture
 def project(project_factory: ProjectFactory) -> Project:
     return project_factory()
+
+
+@pytest.fixture
+def vcluster_factory(
+    vclusters: VClustersApi, run_id: str, config: Config, stale_data_swept: None
+) -> Iterator[VClusterFactory]:
+    """`vcluster_factory(**overrides)` creates a labelled vcluster; all are deleted after the test.
+
+    Creation returns immediately; use vclusters.wait_for_phase() to wait until it's Ready.
+    """
+    created: list[str] = []
+
+    def create(**overrides: Any) -> VCluster:
+        labels = {RUN_LABEL: run_id, **overrides.pop("labels", {})}
+        overrides.setdefault("owner", config.admin_user)
+        vcluster = vclusters.create(vcluster_payload(labels=labels, **overrides))
+        created.append(vcluster.name)
+        return vcluster
+
+    yield create
+    for name in created:
+        vclusters.delete_if_exists(name)

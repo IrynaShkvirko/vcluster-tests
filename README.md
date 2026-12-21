@@ -12,6 +12,7 @@ make lint              # ruff + mypy
 make test              # run the suite (needs a running Platform)
 make test-unit         # framework self-tests only, no Platform needed
 make smoke             # critical-path checks
+make test-fast         # everything except tests that create real vclusters (~1 min each)
 make clean             # delete all test-created data from the Platform
 ```
 
@@ -27,6 +28,8 @@ make clean             # delete all test-created data from the Platform
   `test-results/` and the report shows the command to open it. Traces are not attached because they
   record typed passwords and tokens.
 - Known product defects are `xfail(strict=True)`: the test starts failing when the defect is fixed.
+  Current ones: login `<label>`s not associated with inputs; vcluster name > 48 chars returns 500
+  instead of 422.
 
 Watch a run: `uv run pytest -m ui --headed --slowmo 300`.
 
@@ -34,8 +37,10 @@ Watch a run: `uv run pytest -m ui --headed --slowmo 300`.
 
 - **Factories** (`framework/factories.py`) build valid payloads with unique names; tests override
   only what they care about: `project_factory(display_name="Team A")`.
-- **Factory fixtures** (`project_factory`, `project`) create through the API and delete everything
-  they created after the test, pass or fail.
+- **Factory fixtures** (`project_factory`, `project`, `vcluster_factory`) create through the API
+  and delete everything they created after the test, pass or fail.
+- **New resource = model + `ResourceApi` subclass** (`framework/api/resource.py` holds the shared
+  create/get/list/delete/wait logic).
 - Every object is labelled `managed-by=vcluster-tests` and `test-run=<run id>`. At session start,
   leftovers older than 2 hours (from crashed runs) are deleted. `make clean` deletes all of them.
 - Asynchronous state is polled with `wait_until()` (`framework/waits.py`), never `sleep()`.
@@ -64,7 +69,9 @@ framework/      reusable code: config, API client, page objects, plugins
   api/          HTTP client (Playwright APIRequestContext) and endpoint helpers
   ui/pages/     page objects
 tests/api/      REST API tests
-tests/ui/       browser tests (+ their fixtures in tests/ui/conftest.py)
+tests/ui/       browser tests
+tests/e2e/      flows across API and UI (arrange via API, act in UI, verify via API)
+tests/conftest.py  browser fixtures shared by ui and e2e
 tests/unit/     self-tests of the framework (no Platform needed)
 conftest.py     shared fixtures
 ```
@@ -88,8 +95,8 @@ Run a subset: `uv run pytest -m "smoke and not slow"`.
 2. API client, auth and logging
 3. Allure reporting
 4. Projects API, data factories and cleanup
-5. UI foundation (page objects, login state) ← *this*
-6. Virtual clusters and end-to-end lifecycle test
+5. UI foundation (page objects, login state)
+6. Virtual clusters and end-to-end lifecycle test ← *this*
 7. API coverage report
 8. Parallel runs, random order, retries
 9. CI (GitHub Actions)
