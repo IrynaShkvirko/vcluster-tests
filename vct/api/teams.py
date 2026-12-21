@@ -4,9 +4,9 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any
 
-from framework.api.client import ApiClient
-from framework.api.platform import MANAGEMENT
-from framework.api.resource import ResourceApi
+from vct.api.client import ApiClient
+from vct.api.platform import MANAGEMENT
+from vct.api.resource import ResourceApi
 
 PATH = f"{MANAGEMENT}/teams"
 

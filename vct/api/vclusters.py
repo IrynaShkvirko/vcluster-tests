@@ -4,10 +4,10 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any
 
-from framework.api.client import ApiClient
-from framework.api.platform import MANAGEMENT
-from framework.api.resource import ResourceApi
-from framework.waits import wait_until
+from vct.api.client import ApiClient
+from vct.api.platform import MANAGEMENT
+from vct.api.resource import ResourceApi
+from vct.utils.waits import wait_until
 
 READY = "Ready"  # shown as "Running" in the UI
 FAILED = "Failed"

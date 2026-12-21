@@ -1,8 +1,8 @@
 """The operations of the Platform's management API, from its OpenAPI spec.
 
 `operations.json` is a snapshot, so coverage numbers don't move unless the spec is refreshed:
-`uv run python -m framework.coverage.spec` (or `make refresh-spec`). The refresh also writes the
-response schemas (`framework/api/schema.py`) from the same spec.
+`uv run python -m vct.coverage.spec` (or `make refresh-spec`). The refresh also writes the
+response schemas (`vct/api/schema.py`) from the same spec.
 """
 
 import json
@@ -11,9 +11,9 @@ from typing import Any, TypedDict
 
 from playwright.sync_api import sync_playwright
 
-from framework.api import platform, schema
-from framework.api.client import ApiClient
-from framework.config import load_config
+from vct.api import platform, schema
+from vct.api.client import ApiClient
+from vct.config import load_config
 
 SNAPSHOT = Path(__file__).with_name("operations.json")
 API_PREFIX = "/kubernetes/management"  # where the Platform serves the spec's paths

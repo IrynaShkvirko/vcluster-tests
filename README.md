@@ -37,7 +37,7 @@ flowchart TB
         browser["page (logged in), anon_page"]
     end
 
-    subgraph framework["framework/: how"]
+    subgraph framework["vct/: how"]
         pages["ui/pages<br/>page objects, role locators"]
         resources["api: ResourceApi → Projects, VClusters,<br/>Users, Teams, VClusterTemplates"]
         client["api/client: ApiClient<br/>logging, secret masking, Allure steps,<br/>schema checks"]
@@ -62,7 +62,7 @@ For a walkthrough of the framework and what it found in the product, see
 
 ## UI tests
 
-- **Page objects** (`framework/ui/pages/`) locate elements by role and accessible name, the way a
+- **Page objects** (`vct/ui/pages/`) locate elements by role and accessible name, the way a
   user or screen reader finds them. The Platform UI is closed source and has almost no `data-testid`s.
 - **Login once per session**: `ui_storage_state` logs in through the UI and saves the browser
   state; `page` starts already logged in. Tests that log out use `anon_page` and log in themselves,
@@ -138,7 +138,7 @@ make docker-test WORKERS=2 ARGS='tests/api'
 
 ## Test data
 
-- **Factories** (`framework/factories.py`) build valid payloads with unique names; tests override
+- **Factories** (`vct/utils/factories.py`) build valid payloads with unique names; tests override
   only what they care about: `project_factory(display_name="Team A")`.
 - **Factory fixtures** (`project_factory`, `project`, `vcluster_factory`, `user_factory`,
   `team_factory`, `template_factory`) create through the API and delete everything they created
@@ -147,12 +147,12 @@ make docker-test WORKERS=2 ARGS='tests/api'
 - **Permissions**: `restricted_api` is a client logged in as a fresh user with no extra rights
   (`user_factory` sets a random password). Permission tests only attempt writes on objects the tests
   created, so a broken permission check can't damage real data.
-- **New resource = model + `ResourceApi` subclass** (`framework/api/resource.py` holds the shared
+- **New resource = model + `ResourceApi` subclass** (`vct/api/resource.py` holds the shared
   create/get/list/update/delete/wait logic). Teams and templates (`teams.py`, `templates.py`) are
   about 40 lines each.
 - Every object is labelled `managed-by=vcluster-tests` and `test-run=<run id>`. At session start,
   leftovers older than 2 hours (from crashed runs) are deleted. `make clean` deletes all of them.
-- Asynchronous state is polled with `wait_until()` (`framework/waits.py`), never `sleep()`.
+- Asynchronous state is polled with `wait_until()` (`vct/utils/waits.py`), never `sleep()`.
 
 ## Reporting (Allure)
 
@@ -171,7 +171,7 @@ of the management API (`management.loft.sh/v1`) the tests called, with the statu
 what's still missing in the resources under test. The headline number is also printed at the end of
 the run and shown in the Allure *Environment* panel.
 
-- Measured against a snapshot of the spec, `framework/coverage/operations.json` (one operation per
+- Measured against a snapshot of the spec, `vct/coverage/operations.json` (one operation per
   line), so numbers only change when tests change. After a Platform upgrade: `make refresh-spec`.
 - Kubernetes `watch` endpoints are excluded: they are deprecated duplicates of get/list.
 - Counts calls made by the tests' API client, not the requests the browser makes in UI tests.
@@ -187,11 +187,11 @@ SchemaError: Project doesn't match its schema:
   $.spec.displayName: 5 is not of type 'string'
 ```
 
-- Schemas of all 138 management kinds are snapshotted in `framework/api/schemas.json` (descriptions
+- Schemas of all 138 management kinds are snapshotted in `vct/api/schemas.json` (descriptions
   removed), refreshed together with the coverage snapshot: `make refresh-spec`.
 - Checks types, required fields and enums. Fields the spec doesn't list are allowed, as in
   Kubernetes.
-- **Known deviations** (`KNOWN_DEVIATIONS` in `framework/api/schema.py`) are tolerated so they
+- **Known deviations** (`KNOWN_DEVIATIONS` in `vct/api/schema.py`) are tolerated so they
   don't fail every test, and each one has a strict-xfail test using `validate(..., strict=True)`.
   Current one: a project returns `null` for its unset `spec.allowed*` lists; the spec says array.
 
@@ -199,15 +199,17 @@ SchemaError: Project doesn't match its schema:
 
 Every API call is logged as `METHOD path -> status (ms)`. Logs appear in the output of failing
 tests. Add `--log-level=DEBUG` to include request and response bodies, and `-o log_cli=true` to
-stream logs live. Passwords, access keys and tokens are masked (`framework/redact.py`) and
+stream logs live. Passwords, access keys and tokens are masked (`vct/utils/redact.py`) and
 headers are never logged.
 
 ## Layout
 
 ```
-framework/      reusable code: config, API client, page objects, plugins
-  api/          HTTP client (Playwright APIRequestContext) and endpoint helpers
+vct/            reusable code ("vcluster-tests"): config, Allure environment
+  api/          HTTP client (Playwright APIRequestContext), resources, schema validation
+  coverage/     API coverage: spec snapshot, recorder, pytest plugin
   ui/pages/     page objects
+  utils/        test data factories, waits, secret masking, leftover cleanup
 tests/api/      REST API tests
 tests/ui/       browser tests
 tests/e2e/      flows across API and UI (arrange via API, act in UI, verify via API)

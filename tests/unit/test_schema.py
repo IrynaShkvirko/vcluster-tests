@@ -1,6 +1,6 @@
 import pytest
 
-from framework.api import schema
+from vct.api import schema
 
 pytestmark = pytest.mark.unit
 

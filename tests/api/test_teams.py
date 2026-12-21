@@ -1,14 +1,14 @@
 import allure
 import pytest
 
-from framework.api import platform
-from framework.api.client import ApiClient, ApiError, ClientFactory
-from framework.api.platform import MANAGEMENT
-from framework.api.projects import PROJECT_USER_ROLE, Project, ProjectsApi
-from framework.api.teams import TeamFactory, TeamsApi
-from framework.api.users import User, UserFactory
-from framework.factories import RUN_LABEL, team_payload, unique_name
-from framework.waits import wait_until
+from vct.api import platform
+from vct.api.client import ApiClient, ApiError, ClientFactory
+from vct.api.platform import MANAGEMENT
+from vct.api.projects import PROJECT_USER_ROLE, Project, ProjectsApi
+from vct.api.teams import TeamFactory, TeamsApi
+from vct.api.users import User, UserFactory
+from vct.utils.factories import RUN_LABEL, team_payload, unique_name
+from vct.utils.waits import wait_until
 
 # A fresh, unactivated Platform blocks creating and deleting teams (403 license limits exceeded).
 pytestmark = [pytest.mark.api, pytest.mark.needs_activation, allure.feature("Teams")]

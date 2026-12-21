@@ -4,11 +4,11 @@ import allure
 import pytest
 from playwright.sync_api import Page, expect
 
-from framework.api.vclusters import READY, VClusterFactory, VClustersApi
-from framework.factories import DEFAULT_VCLUSTER_TEMPLATE, unique_name
-from framework.ui.pages.cluster_details_page import ClusterDetailsPage
-from framework.ui.pages.clusters_page import UI_STATUS_READY, ClustersPage
-from framework.ui.pages.create_cluster_page import VCLUSTER_TEMPLATE_TITLE, CreateClusterPage
+from vct.api.vclusters import READY, VClusterFactory, VClustersApi
+from vct.ui.pages.cluster_details_page import ClusterDetailsPage
+from vct.ui.pages.clusters_page import UI_STATUS_READY, ClustersPage
+from vct.ui.pages.create_cluster_page import VCLUSTER_TEMPLATE_TITLE, CreateClusterPage
+from vct.utils.factories import DEFAULT_VCLUSTER_TEMPLATE, unique_name
 
 pytestmark = [
     pytest.mark.e2e,

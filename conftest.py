@@ -11,16 +11,17 @@ import pytest
 from playwright.sync_api import APIRequestContext, Playwright
 from playwright.sync_api import Error as PlaywrightError
 
-from framework.api import platform
-from framework.api.client import ApiClient, ClientFactory
-from framework.api.projects import Project, ProjectFactory, ProjectsApi
-from framework.api.teams import Team, TeamFactory, TeamsApi
-from framework.api.templates import TemplateFactory, VClusterTemplate, VClusterTemplatesApi
-from framework.api.users import User, UserFactory, UsersApi
-from framework.api.vclusters import VCluster, VClusterFactory, VClustersApi
-from framework.cleanup import sweep
-from framework.config import Config, load_config
-from framework.factories import (
+from vct.api import platform
+from vct.api.client import ApiClient, ClientFactory
+from vct.api.projects import Project, ProjectFactory, ProjectsApi
+from vct.api.teams import Team, TeamFactory, TeamsApi
+from vct.api.templates import TemplateFactory, VClusterTemplate, VClusterTemplatesApi
+from vct.api.users import User, UserFactory, UsersApi
+from vct.api.vclusters import VCluster, VClusterFactory, VClustersApi
+from vct.config import Config, load_config
+from vct.reporting import write_environment
+from vct.utils.cleanup import sweep
+from vct.utils.factories import (
     RUN_LABEL,
     create_tracked,
     new_run_id,
@@ -30,9 +31,8 @@ from framework.factories import (
     vcluster_payload,
     vcluster_template_payload,
 )
-from framework.reporting import write_environment
 
-pytest_plugins = ["framework.coverage.plugin"]
+pytest_plugins = ["vct.coverage.plugin"]
 
 log = logging.getLogger("vct.setup")
 

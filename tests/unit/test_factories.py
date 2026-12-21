@@ -3,8 +3,8 @@ from typing import Any
 
 import pytest
 
-from framework.api.client import ApiError
-from framework.factories import (
+from vct.api.client import ApiError
+from vct.utils.factories import (
     MANAGED_BY,
     create_tracked,
     new_run_id,

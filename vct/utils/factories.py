@@ -5,7 +5,7 @@ from collections.abc import Callable
 from datetime import UTC, datetime
 from typing import Any
 
-from framework.api.client import ApiError
+from vct.api.client import ApiError
 
 # Every object the tests create carries these labels, so leftovers can be found and removed.
 MANAGED_BY = {"managed-by": "vcluster-tests"}

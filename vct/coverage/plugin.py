@@ -8,9 +8,9 @@ from pathlib import Path
 
 import pytest
 
-from framework.coverage import recorder, report
-from framework.coverage.recorder import Call
-from framework.coverage.spec import load_snapshot
+from vct.coverage import recorder, report
+from vct.coverage.recorder import Call
+from vct.coverage.spec import load_snapshot
 
 OUTPUT_DIR = Path("api-coverage")
 _RESULT = pytest.StashKey[report.Coverage]()

@@ -1,10 +1,10 @@
 import allure
 import pytest
 
-from framework.api import schema
-from framework.api.client import ApiError
-from framework.api.projects import Project, ProjectFactory, ProjectsApi
-from framework.factories import RUN_LABEL, project_payload, unique_name
+from vct.api import schema
+from vct.api.client import ApiError
+from vct.api.projects import Project, ProjectFactory, ProjectsApi
+from vct.utils.factories import RUN_LABEL, project_payload, unique_name
 
 pytestmark = [pytest.mark.api, allure.feature("Projects")]
 

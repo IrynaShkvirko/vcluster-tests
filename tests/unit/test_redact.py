@@ -1,6 +1,6 @@
 import pytest
 
-from framework.redact import MASK, redact
+from vct.utils.redact import MASK, redact
 
 pytestmark = pytest.mark.unit
 

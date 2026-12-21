@@ -2,7 +2,7 @@
 
 from typing import Any
 
-from framework.api.client import ApiClient
+from vct.api.client import ApiClient
 
 MANAGEMENT = "/kubernetes/management/apis/management.loft.sh/v1"
 LOGIN = "/auth/password/login"

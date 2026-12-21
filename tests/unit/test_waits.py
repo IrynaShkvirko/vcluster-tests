@@ -1,6 +1,6 @@
 import pytest
 
-from framework.waits import wait_until
+from vct.utils.waits import wait_until
 
 pytestmark = pytest.mark.unit
 

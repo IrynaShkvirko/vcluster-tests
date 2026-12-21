@@ -3,8 +3,8 @@ from typing import Any
 
 import pytest
 
-from framework.api.projects import Project
-from framework.cleanup import SELECTOR, is_stale, sweep
+from vct.api.projects import Project
+from vct.utils.cleanup import SELECTOR, is_stale, sweep
 
 pytestmark = pytest.mark.unit
 

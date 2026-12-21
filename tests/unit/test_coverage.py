@@ -2,9 +2,9 @@ import json
 
 import pytest
 
-from framework.coverage import report
-from framework.coverage.recorder import Call
-from framework.coverage.spec import Operation, Snapshot, extract_operations, load_snapshot, to_json
+from vct.coverage import report
+from vct.coverage.recorder import Call
+from vct.coverage.spec import Operation, Snapshot, extract_operations, load_snapshot, to_json
 
 pytestmark = pytest.mark.unit
 

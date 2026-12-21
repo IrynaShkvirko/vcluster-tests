@@ -4,8 +4,8 @@ import allure
 import pytest
 from playwright.sync_api import Page, expect
 
-from framework.ui.pages.app_shell import AppShell
-from framework.ui.pages.clusters_page import ClustersPage
+from vct.ui.pages.app_shell import AppShell
+from vct.ui.pages.clusters_page import ClustersPage
 
 pytestmark = [pytest.mark.ui, pytest.mark.needs_activation, allure.feature("Navigation")]
 

@@ -51,5 +51,5 @@ target-version = "py312"
 select = ["E", "F", "W", "I", "B", "UP", "SIM", "PT", "RUF"]
 
 [tool.mypy]
-files = ["framework"]
+files = ["vct"]
 strict = true
