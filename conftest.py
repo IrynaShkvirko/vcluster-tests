@@ -14,6 +14,8 @@ from playwright.sync_api import Error as PlaywrightError
 from framework.api import platform
 from framework.api.client import ApiClient, ClientFactory
 from framework.api.projects import Project, ProjectFactory, ProjectsApi
+from framework.api.teams import Team, TeamFactory, TeamsApi
+from framework.api.templates import TemplateFactory, VClusterTemplate, VClusterTemplatesApi
 from framework.api.users import User, UserFactory, UsersApi
 from framework.api.vclusters import VCluster, VClusterFactory, VClustersApi
 from framework.cleanup import sweep
@@ -22,8 +24,10 @@ from framework.factories import (
     RUN_LABEL,
     new_run_id,
     project_payload,
+    team_payload,
     user_payload,
     vcluster_payload,
+    vcluster_template_payload,
 )
 from framework.reporting import write_environment
 
@@ -156,10 +160,28 @@ def users(api: ApiClient) -> UsersApi:
 
 
 @pytest.fixture(scope="session")
-def stale_data_swept(projects: ProjectsApi, vclusters: VClustersApi, users: UsersApi) -> None:
+def teams(api: ApiClient) -> TeamsApi:
+    return TeamsApi(api)
+
+
+@pytest.fixture(scope="session")
+def vcluster_templates(api: ApiClient) -> VClusterTemplatesApi:
+    return VClusterTemplatesApi(api)
+
+
+@pytest.fixture(scope="session")
+def stale_data_swept(
+    projects: ProjectsApi,
+    vclusters: VClustersApi,
+    users: UsersApi,
+    teams: TeamsApi,
+    vcluster_templates: VClusterTemplatesApi,
+) -> None:
     sweep(vclusters, older_than=STALE_AFTER)  # before projects: they live inside them
     sweep(projects, older_than=STALE_AFTER)
     sweep(users, older_than=STALE_AFTER)
+    sweep(teams, older_than=STALE_AFTER)
+    sweep(vcluster_templates, older_than=STALE_AFTER)
 
 
 @pytest.fixture
@@ -169,14 +191,16 @@ def project_factory(
     """`project_factory(**overrides)` creates a labelled project; all are deleted after the test.
 
     Deletion is started, not awaited (it takes ~5s): names are unique, so nothing waits on it.
+    Every factory records a name before the create request: if the server creates the object but
+    the client then raises (e.g. a schema mismatch in the response), it is still cleaned up.
     """
     created: list[str] = []
 
     def create(**overrides: Any) -> Project:
         labels = {RUN_LABEL: run_id, **overrides.pop("labels", {})}
-        project = projects.create(project_payload(labels=labels, **overrides))
-        created.append(project.name)
-        return project
+        payload = project_payload(labels=labels, **overrides)
+        created.append(payload["metadata"]["name"])
+        return projects.create(payload)
 
     yield create
     for name in created:
@@ -201,9 +225,9 @@ def vcluster_factory(
     def create(**overrides: Any) -> VCluster:
         labels = {RUN_LABEL: run_id, **overrides.pop("labels", {})}
         overrides.setdefault("owner", config.admin_user)
-        vcluster = vclusters.create(vcluster_payload(labels=labels, **overrides))
-        created.append(vcluster.name)
-        return vcluster
+        payload = vcluster_payload(labels=labels, **overrides)
+        created.append(payload["metadata"]["name"])
+        return vclusters.create(payload)
 
     yield create
     for name in created:
@@ -220,8 +244,9 @@ def user_factory(users: UsersApi, run_id: str, stale_data_swept: None) -> Iterat
 
     def create(**overrides: Any) -> tuple[User, str]:
         labels = {RUN_LABEL: run_id, **overrides.pop("labels", {})}
-        user = users.create(user_payload(labels=labels, **overrides))
-        created.append(user.name)
+        payload = user_payload(labels=labels, **overrides)
+        created.append(payload["metadata"]["name"])
+        user = users.create(payload)
         password = secrets.token_urlsafe(18)
         users.set_password(user.name, password)
         return user, password
@@ -241,3 +266,38 @@ def restricted_api(new_client: ClientFactory, restricted_user: tuple[User, str])
     """Client logged in as a fresh user with no extra permissions."""
     user, password = restricted_user
     return new_client(platform.login(new_client(), user.username, password))
+
+
+@pytest.fixture
+def team_factory(teams: TeamsApi, run_id: str, stale_data_swept: None) -> Iterator[TeamFactory]:
+    """`team_factory(**overrides)` creates a labelled team; all are deleted after the test."""
+    created: list[str] = []
+
+    def create(**overrides: Any) -> Team:
+        labels = {RUN_LABEL: run_id, **overrides.pop("labels", {})}
+        payload = team_payload(labels=labels, **overrides)
+        created.append(payload["metadata"]["name"])
+        return teams.create(payload)
+
+    yield create
+    for name in created:
+        teams.delete_if_exists(name)
+
+
+@pytest.fixture
+def template_factory(
+    vcluster_templates: VClusterTemplatesApi, run_id: str, stale_data_swept: None
+) -> Iterator[TemplateFactory]:
+    """`template_factory(**overrides)` creates a labelled vcluster template; all are deleted
+    after the test."""
+    created: list[str] = []
+
+    def create(**overrides: Any) -> VClusterTemplate:
+        labels = {RUN_LABEL: run_id, **overrides.pop("labels", {})}
+        payload = vcluster_template_payload(labels=labels, **overrides)
+        created.append(payload["metadata"]["name"])
+        return vcluster_templates.create(payload)
+
+    yield create
+    for name in created:
+        vcluster_templates.delete_if_exists(name)

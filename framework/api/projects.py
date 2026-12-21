@@ -9,6 +9,8 @@ from framework.api.platform import MANAGEMENT
 from framework.api.resource import ResourceApi
 
 PATH = f"{MANAGEMENT}/projects"
+# Read-only member: can see the project and its vclusters, can't change the project.
+PROJECT_USER_ROLE = "loft-management-project-user"
 
 
 @dataclass(frozen=True)
@@ -42,15 +44,6 @@ class Project:
 class ProjectsApi(ResourceApi[Project]):
     def __init__(self, client: ApiClient) -> None:
         super().__init__(client, PATH, Project.from_api, "project")
-
-    def update(self, name: str, **spec: Any) -> Project:
-        """Set spec fields, e.g. update(name, displayName="x").
-
-        Uses JSON patch, not PUT: the Platform edits a project right after it is
-        created, so a PUT of a just-read object often fails with 409 Conflict.
-        """
-        ops = [{"op": "add", "path": f"/spec/{key}", "value": value} for key, value in spec.items()]
-        return Project.from_api(self._client.patch(f"{PATH}/{name}", ops))
 
     def replace(self, body: dict[str, Any]) -> Project:
         """PUT a whole object; fails with 409 if its resourceVersion is out of date."""
